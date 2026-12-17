@@ -1,0 +1,158 @@
+import { chromium } from "playwright";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+const products = Array.from({ length: 26 }, (_, id) => ({
+  id,
+  slug: "item-" + id,
+  name: "Cleanser " + id,
+  brand: id % 2 ? "A" : "B",
+  defaultSalePrice: "12.75",
+  isAvailable: id !== 0,
+  images: [],
+  description: "Test description",
+}));
+let offline = false;
+const api = createServer((req, res) => {
+  const [, , , , slug] = req.url.split("/");
+  const found = slug ? products.find((x) => x.slug === slug) : products;
+  res.writeHead(offline ? 503 : found ? 200 : 404, {
+    "Content-Type": "application/json",
+  });
+  res.end(JSON.stringify(found));
+}).listen(0, "127.0.0.1");
+await once(api, "listening");
+const server = spawn(
+  process.execPath,
+  ["node_modules/next/dist/bin/next", "start", "-p", "3108", "-H", "127.0.0.1"],
+  {
+    env: {
+      ...process.env,
+      VIORA_API_URL: "http://127.0.0.1:" + api.address().port + "/api",
+      VIORA_WHATSAPP: "12025550123",
+    },
+    windowsHide: true,
+  },
+);
+server.stderr.pipe(process.stderr);
+const origin = "http://127.0.0.1:3108";
+let browser;
+try {
+  browser = await chromium.launch({
+    channel: process.env.CHROME_CHANNEL || "chrome",
+  });
+  for (let i = 0; i < 50; i++) {
+    try {
+      await fetch(origin);
+      break;
+    } catch {
+      await new Promise((r) => setTimeout(r, 120));
+    }
+  }
+  for (const width of [390, 1366]) {
+    products[1].defaultSalePrice = "12.75";
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    page.setDefaultTimeout(5000);
+    page.on("pageerror", (e) => console.error(e.message));
+    const click = (name) =>
+      page.getByRole("button", { name, exact: true }).click();
+    async function fits() {
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    let target;
+    await page.route("https://wa.me/**", (route) => {
+      target = new URL(route.request().url());
+      return route.fulfill({ body: "intercepted" });
+    });
+    await page.goto(origin + "/products/item-1");
+    await fits();
+    await click("Increase quantity");
+    await page.getByRole("button", { name: /Add to cart.*25.50/ }).click();
+    await page.getByRole("link", { name: "View cart" }).click();
+    await page.waitForURL("**/cart");
+    await page.reload();
+    await page.getByText("USD $25.50").waitFor();
+    await fits();
+    await page.getByRole("link", { name: "Checkout" }).click();
+    await page.waitForURL("**/checkout");
+    for (const [k, v] of Object.entries({
+      name: "Test Person",
+      phone: "+961 70000000",
+      city: "Beirut",
+      address: "A & B #4",
+      notes: "طابق ٢",
+    }))
+      await page.fill("#" + k, v);
+    await fits();
+    assert(
+      !(await page.evaluate(() => JSON.stringify(localStorage))).includes(
+        "Beirut",
+      ),
+    );
+    products[1].defaultSalePrice = "14.00";
+    await click("Send order on WhatsApp");
+    await page.getByText("USD $28.00").waitFor();
+    assert(!target);
+    await click("Send order on WhatsApp");
+    await page.waitForURL("https://wa.me/**");
+    assert.equal(target.pathname, "/12025550123");
+    for (const str of ["2 × $14.00", "USD $28.00", "A & B #4", "طابق ٢"])
+      assert(target.searchParams.get("text").includes(str));
+    await page.goBack();
+    await page.goto(origin + "/cart");
+    await page.getByText("USD $28.00").waitFor();
+    await click("Remove");
+    await page.getByText("Your cart is empty").waitFor();
+    await page.goto(origin + "/collections?brand=A&sort=low");
+    await page.locator("[data-slot=card]").first().waitFor();
+    assert.equal(await page.locator("[data-slot=card]").count(), 13);
+    await fits();
+    await page.getByRole("combobox", { name: "Availability" }).click();
+    await page.getByRole("option", { name: "In stock", exact: true }).click();
+    await page.waitForURL("**/*stock=in*");
+    await page.fill("input[name=q]", "Cleanser 15");
+    await page.press("input[name=q]", "Enter");
+    await page.waitForURL("**/*q=Cleanser+15*");
+    await page.reload();
+    assert.equal(await page.locator("[data-slot=card]").count(), 1);
+    await click("Add to cart");
+    await page.getByRole("link", { name: "View cart" }).click();
+    await page.waitForURL("**/cart");
+    const removed = products.splice(15, 1)[0];
+    await page.reload();
+    await page.getByText("Product no longer listed").waitFor();
+    assert.equal(await page.getByRole("link", { name: "Checkout" }).count(), 0);
+    products.splice(15, 0, removed);
+    await click("Remove");
+    await page.goto(origin + "/products/item-0");
+    assert(
+      await page.getByRole("button", { name: "Out of stock" }).isDisabled(),
+    );
+    await page.goto(origin);
+    if (width < 600) await click("Menu");
+    await click("العربية");
+    await page.locator("html[dir=rtl]").waitFor();
+    await fits();
+    await page.goto(origin + "/collections");
+    await fits();
+    assert.equal(
+      (await page.goto(origin + "/products/not-found")).status(),
+      404,
+    );
+    offline = true;
+    await page.goto(origin + "/collections");
+    await page.getByText("تعذّر تحميل المنتجات.").waitFor();
+    offline = false;
+    console.log("Passed", width);
+    await page.close();
+  }
+} finally {
+  await browser?.close();
+  server.kill();
+  api.close();
+}

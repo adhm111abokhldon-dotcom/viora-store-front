@@ -1,36 +1,22 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# Viora guest storefront
 
-## Getting Started
+Use Node 24 and npm ci. Copy .env.example to .env.local and run npm run dev. Start the existing Nest service separately. The Next server performs all catalog requests.
 
-First, run the development server:
+| Variable | Purpose |
+| --- | --- |
+| VIORA_API_URL | Nest origin with /api suffix. Defaults to http://127.0.0.1:4000/api for local development. |
+| VIORA_WHATSAPP | International number with country code. A blank or malformed value disables ordering. Verify ownership before launch. |
+| VIORA_INSTAGRAM | Optional official profile URL |
+| VIORA_FACEBOOK | Optional official profile URL |
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Catalog and content
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Only GET /products/storefront and GET /products/storefront/:slug are used relative to the configured API base. Items are ordered newest first by Nest. The first four entries with available products prioritized form the home edit. Brand collections come from product.brand. Products explicitly named as bundles in English or groups in Arabic use their own entry price. No fee, reservation or return window is assumed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Review lib/copy.ts for all store copy, including the guest announcement, about, contact and shipping text. Catalog copy is displayed as supplied. The editorial portrait in public/ritual.png was generated for this design. Product images come only from the catalog. Cloudinary images use Next optimization. Other HTTPS sources render directly.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Checks
 
-## Learn More
+Run npm run lint, npm run typecheck, npm run build and npm run test:journey in order. The journey suite requires Chrome and a free port 3108. Set CHROME_CHANNEL to select another installed Playwright Chromium channel. It launches the production build against a temporary loopback test catalog, intercepts WhatsApp navigation and stops both test servers afterward. Test products and the test phone number are isolated from the application.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Before launch verify the populated public catalog, product photos, business number, social links and bilingual policies. Opening WhatsApp leaves the cart intact. Delivery fields never enter cart storage.
