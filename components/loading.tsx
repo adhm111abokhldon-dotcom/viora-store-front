@@ -26,8 +26,20 @@ export default async function Loading({
             <Skeleton className="h-12" />
           </div>
         </div>
+      ) : home ? (
+        <>
+          <Skeleton className="h-54 sm:h-64 lg:h-76" />
+          <div className="wrap flex gap-3 overflow-hidden">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+              <Skeleton
+                key={n}
+                className="size-16 shrink-0 rounded-full sm:size-20"
+              />
+            ))}
+          </div>
+        </>
       ) : (
-        <Skeleton className={home ? "h-44 lg:h-64" : "wrap h-32"} />
+        <Skeleton className="wrap h-32" />
       )}
       {detail ? (
         <Skeleton className="wrap h-44" />

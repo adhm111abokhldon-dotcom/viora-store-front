@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, useRef, type Ref } from "react";
+import { useEffect, useLayoutEffect, useState, useRef, type Ref } from "react";
 import {
   ArrowRight,
   Eye,
@@ -21,6 +21,7 @@ import { useShop } from "./shop";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Card } from "./ui/card";
+import { BrowseRow } from "./browse-row";
 import { ProductContent } from "./product-content";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 export function Photo({
@@ -239,7 +240,7 @@ export function ProductShelf({
   href: string;
   id?: string;
 }) {
-  const { t } = useShop();
+  const { t, home } = useShop();
   const railRef = useRef<HTMLDivElement>(null);
   function slide(step: number) {
     const row = railRef.current;
@@ -255,6 +256,12 @@ export function ProductShelf({
       });
   }
   if (!products.length) return null;
+  if (home)
+    return (
+      <BrowseRow title={title} href={href} id={id}>
+        <ProductCards products={products} rail="home" />
+      </BrowseRow>
+    );
   return (
     <section id={id} className="wrap section-block">
       <div className="flex items-center justify-between gap-3">
@@ -326,67 +333,94 @@ export function Grid({
           : "grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 xl:grid-cols-5"
       }
     >
-      {products.map((p) => (
-        <Card
-          key={p.id}
-          className={
-            "min-w-0 gap-2 rounded-none border-0 bg-transparent py-0 shadow-none " +
-            (rail
-              ? "shelf-item shrink-0 snap-start sm:w-56 lg:w-auto lg:min-w-0"
-              : "")
-          }
-        >
-          <div className="relative">
-            <Link
-              className="group block"
-              href={productUrl(p)}
-              aria-label={p.name}
-            >
-              <Photo p={p} card />
-            </Link>
-            <QuickView p={p} />
-          </div>
-          <Link
-            className="grow space-y-1 pt-1 hover:underline"
-            title={p.name}
-            href={productUrl(p)}
-          >
-            <div className="flex min-h-5 items-center justify-between gap-1">
-              <span className="eyebrow truncate">{p.brand}</span>
-              {p.size &&
-                !p.name
-                  .toLowerCase()
-                  .replaceAll(" ", "")
-                  .includes(
-                    (String(p.size) + (p.sizeUnit ?? "")).toLowerCase(),
-                  ) && (
-                  <bdi className="shrink-0 text-xs text-muted-foreground">
-                    {p.size} {p.sizeUnit}
-                  </bdi>
-                )}
-            </div>
-            <h3 className="line-clamp-2 min-h-11 text-sm font-medium leading-5.5 wrap-anywhere lg:text-base lg:leading-5.5">
-              <bdi>{p.name}</bdi>
-            </h3>
-          </Link>
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <bdi className="font-bold text-wine tabular-nums">
-              {usd(cents(p))}
-            </bdi>
-            <Status p={p} />
-          </div>
-          <div className="flex">
-            <Buy p={p} />
-          </div>
-        </Card>
-      ))}
+      <ProductCards products={products} rail={rail} />
     </div>
   );
+}
+function ProductCards({
+  products,
+  rail,
+}: {
+  products: Product[];
+  rail: boolean | "home";
+}) {
+  return products.map((p) => (
+    <Card
+      key={p.id}
+      className={
+        "min-w-0 gap-2 rounded-none border-0 bg-transparent py-0 shadow-none " +
+        (rail === "home"
+          ? "w-[calc(46%_-_12px)] sm:w-[calc(31%_-_12px)] lg:w-[calc(23%_-_20px)] xl:w-[calc(21.5%_-_20px)] transition-colors hover:text-primary [&_button]:active:scale-[.98]"
+          : rail
+            ? "shelf-item shrink-0 snap-start sm:w-56 lg:w-auto lg:min-w-0"
+            : "")
+      }
+    >
+      <div className="relative">
+        <Link className="group block" href={productUrl(p)} aria-label={p.name}>
+          <Photo p={p} card />
+        </Link>
+        <QuickView p={p} />
+      </div>
+      <Link
+        className="grow space-y-1 pt-1 hover:underline"
+        title={p.name}
+        href={productUrl(p)}
+      >
+        <div className="flex min-h-5 items-center justify-between gap-1">
+          <span className="eyebrow truncate">{p.brand}</span>
+          {p.size &&
+            !p.name
+              .toLowerCase()
+              .replaceAll(" ", "")
+              .includes(
+                (String(p.size) + (p.sizeUnit ?? "")).toLowerCase(),
+              ) && (
+              <bdi className="shrink-0 text-xs text-muted-foreground">
+                {p.size} {p.sizeUnit}
+              </bdi>
+            )}
+        </div>
+        <h3 className="line-clamp-2 min-h-11 text-sm font-medium leading-5.5 wrap-anywhere lg:text-base lg:leading-5.5">
+          <bdi>{p.name}</bdi>
+        </h3>
+      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <bdi className="font-bold text-wine tabular-nums">{usd(cents(p))}</bdi>
+        <Status p={p} />
+      </div>
+      <div className="flex">
+        <Buy p={p} />
+      </div>
+    </Card>
+  ));
 }
 function Gallery({ p }: { p: Product }) {
   const { t, lang } = useShop();
   const [zoomed, zoom] = useState(false);
   const [index, select] = useState(0);
+  const viewport = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = viewport.current;
+    if (!box || !zoomed) return;
+    box.scrollLeft =
+      ((box.scrollWidth - box.clientWidth) / 2) * (lang === "ar" ? -1 : 1);
+    box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+  }, [zoomed, lang]);
+
+  function move(step: number) {
+    zoom(false);
+    select((i) => (i + step + p.images.length) % p.images.length);
+  }
+
+  function navigate(e: React.KeyboardEvent) {
+    if (zoomed || p.images.length < 2 || e.altKey || e.ctrlKey || e.metaKey)
+      return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    move((e.key === "ArrowRight" ? 1 : -1) * (lang === "ar" ? -1 : 1));
+  }
+
   const thumbs = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const row = thumbs.current;
@@ -412,7 +446,7 @@ function Gallery({ p }: { p: Product }) {
       touch.current = null;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         const step = (dx < 0 ? 1 : -1) * (lang === "ar" ? -1 : 1);
-        select((i) => (i + step + p.images.length) % p.images.length);
+        move(step);
       }
     },
   };
@@ -421,6 +455,7 @@ function Gallery({ p }: { p: Product }) {
       <Dialog onOpenChange={() => zoom(false)}>
         <DialogTrigger
           {...swipe}
+          onKeyDown={navigate}
           disabled={!p.images.length}
           aria-label={t.zoom}
           className="relative block w-full enabled:cursor-zoom-in"
@@ -432,15 +467,16 @@ function Gallery({ p }: { p: Product }) {
         </DialogTrigger>
         <DialogContent
           closeLabel={t.close}
-          className="max-h-9/10 overflow-auto p-4 sm:max-w-3xl [&_[data-slot=dialog-close]]:size-11"
+          onKeyDown={navigate}
+          className="max-h-9/10 overflow-auto p-4 sm:max-w-3xl [&_[data-slot=dialog-close]]:grid [&_[data-slot=dialog-close]]:size-11 [&_[data-slot=dialog-close]]:place-items-center"
           aria-describedby={undefined}
         >
-          <DialogTitle className="pe-6 text-start wrap-anywhere">
+          <DialogTitle className="flex min-h-11 items-center pe-12 text-start wrap-anywhere">
             {p.name}
           </DialogTitle>
           <div
-            key={index}
-            className="mx-auto max-h-[65dvh] w-full max-w-[65dvh] min-w-0 overflow-auto"
+            ref={viewport}
+            className="mx-auto aspect-square w-full max-w-[65dvh] min-w-0 overflow-auto"
             {...(zoomed ? {} : swipe)}
           >
             <button
@@ -460,9 +496,8 @@ function Gallery({ p }: { p: Product }) {
             <div className="flex items-center justify-center gap-4">
               <Button
                 variant="outline"
-                onClick={() =>
-                  select((index + p.images.length - 1) % p.images.length)
-                }
+                className="min-h-11"
+                onClick={() => move(-1)}
               >
                 {t.previous}
               </Button>
@@ -471,7 +506,8 @@ function Gallery({ p }: { p: Product }) {
               </bdi>
               <Button
                 variant="outline"
-                onClick={() => select((index + 1) % p.images.length)}
+                className="min-h-11"
+                onClick={() => move(1)}
               >
                 {t.next}
               </Button>
@@ -486,9 +522,7 @@ function Gallery({ p }: { p: Product }) {
             variant="outline"
             className="size-11"
             aria-label={t.previous}
-            onClick={() =>
-              select((index + p.images.length - 1) % p.images.length)
-            }
+            onClick={() => move(-1)}
           >
             <ChevronLeft className="rtl:rotate-180" />
           </Button>
@@ -513,7 +547,7 @@ function Gallery({ p }: { p: Product }) {
             variant="outline"
             className="size-11"
             aria-label={t.next}
-            onClick={() => select((index + 1) % p.images.length)}
+            onClick={() => move(1)}
           >
             <ChevronRight className="rtl:rotate-180" />
           </Button>

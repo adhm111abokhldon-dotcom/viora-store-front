@@ -41,24 +41,33 @@ export function merchandise(items: Product[]) {
   const shown = new Set([...latest, ...bundles]);
   const repeated = new Set<Product>();
   function take(group: Product[], limit: number) {
-    const chosen = group.filter((p) => !repeated.has(p)).slice(0, limit);
+    const available = group.filter((p) => !repeated.has(p));
+    const chosen = [
+      ...available.filter((p) => !shown.has(p)),
+      ...available.filter((p) => shown.has(p)),
+    ].slice(0, limit);
     for (const p of chosen) {
       if (shown.has(p)) repeated.add(p);
       shown.add(p);
     }
     return chosen;
   }
+  const sellers = items.filter((p) => p.isBestSeller);
+  const featured = items.filter((p) => p.isFeatured);
+  // Reserve a pick if the other two rows would exhaust every featured item.
+  const reserved =
+    sellers.length > 1 && featured.every((p) => shown.has(p) && p.isBestSeller)
+      ? featured.at(-1)
+      : undefined;
   const best = take(
-    items.filter((p) => p.isBestSeller),
-    5,
+    sellers.filter((p) => p !== reserved),
+    8,
   );
-  const picks = take(
-    items.filter((p) => p.isFeatured),
-    5,
-  );
+  const picks = take(featured, 8);
   const shelves: { brand: string; products: Product[] }[] = [];
   // Give each eligible brand a row only if it adds at least two unseen products.
   for (const [brand, group] of groups) {
+    if (shelves.length === 2) break;
     const eligible = group.filter((p) => !bundles.includes(p));
     const unseen = eligible.filter((p) => !shown.has(p));
     if (eligible.length < 3 || unseen.length < 2) continue;

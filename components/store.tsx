@@ -35,7 +35,7 @@ export default function Store({
   settings,
   lang,
 }: Props) {
-  const shop = useShopState(initial, settings, lang);
+  const shop = useShopState(initial, settings, lang, route === "home");
   const { items, t } = shop;
   const brand =
     slug && route === "collections"

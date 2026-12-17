@@ -29,6 +29,7 @@ export function useShopState(
   initial: Product[] | null,
   settings: Settings,
   lang: Lang,
+  home = false,
 ) {
   const t = copy[lang];
   const [items, setItems] = useState(initial);
@@ -66,7 +67,7 @@ export function useShopState(
         ? lines.map((l) => (l === old ? { ...l, qty: l.qty + qty } : l))
         : [...lines, { id: p.id, slug: p.slug, qty, price: cents(p) }],
     );
-    open(true);
+    if (!home) open(true);
     toast.success(t.saved);
   }
   function update(id: number, qty: number) {
@@ -99,10 +100,7 @@ export function useShopState(
     const stale = rows.some(({ id, p }) => {
       const q = fresh.find((x) => x.id === id);
       return (
-        !p ||
-        !q?.isAvailable ||
-        cents(q) !== cents(p) ||
-        q.slug !== p.slug
+        !p || !q?.isAvailable || cents(q) !== cents(p) || q.slug !== p.slug
       );
     });
     if (stale) {
@@ -121,6 +119,7 @@ export function useShopState(
   }
   const merch = useMemo(() => merchandise(items ?? []), [items]);
   return {
+    home,
     merch,
     items,
     settings,

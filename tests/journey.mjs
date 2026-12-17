@@ -285,8 +285,150 @@ try {
     console.log("Passed", width);
     await page.close();
   }
+  await homeJourneys(browser, origin, products);
 } finally {
   await browser?.close();
   server.kill();
   api.close();
+}
+async function homeJourneys(browser, origin, products) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  page.setDefaultTimeout(10000);
+  const hero = page.locator("#campaigns");
+  const rail = page.locator("#new [role=group]");
+  const cards = rail.locator("[data-slot=card]");
+  const dialog = page.getByRole("dialog");
+  const touch = await page.context().newCDPSession(page);
+  async function swipe(target, rtl = false) {
+    await target.evaluate((node) =>
+      node.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    const { x, y, width, height } = await target.boundingBox();
+    for (let i = 0; i <= 8; i++) {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: i ? "touchMove" : "touchStart",
+        touchPoints: [
+          {
+            x: x + width * (rtl ? 0.2 + i * 0.065 : 0.8 - i * 0.065),
+            y: y + height * 0.45,
+          },
+        ],
+      });
+      await page.waitForTimeout(24);
+    }
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  }
+  await page.clock.install();
+  await page.goto(origin);
+  await page.locator("#new button[aria-label=Next]").waitFor();
+  await page.clock.fastForward(7500);
+  assert.equal(await hero.locator("a").getAttribute("href"), "/collections");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await hero.getByLabel("Pause slides").waitFor();
+  await page.clock.fastForward(7500);
+  await hero.locator('a[href="/collections?sort=new"]').waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await hero.getByLabel("Previous", { exact: true }).click();
+  for (const [section, filter] of [
+    ["new", "sort=new"],
+    ["picks", "featured=true"],
+    ["best", "bestSeller=true"],
+    ["bundles", "category=bundle"],
+    ["categories", "category=eye-care"],
+    ["concerns", "concern=hydration"],
+  ]) {
+    assert.equal(
+      await page
+        .locator("#" + section + ' a[href="/collections?' + filter + '"]')
+        .count(),
+      1,
+    );
+  }
+  assert(await hero.getByLabel("Pause slides").isHidden());
+  await hero.getByLabel("Next", { exact: true }).click();
+  assert.equal(
+    await hero.locator("a").getAttribute("href"),
+    "/collections?sort=new",
+  );
+  await page.keyboard.press("ArrowLeft");
+  await swipe(hero);
+  await hero.locator('a[href="/collections?sort=new"]').click();
+  await page.waitForURL("**/collections?sort=new");
+  await page.goto(origin);
+  const next = page.locator("#new button[aria-label=Next]");
+  const prev = page.locator("#new button[aria-label=Previous]");
+  assert(await prev.isDisabled());
+  await next.click();
+  await page.waitForFunction(
+    () => document.querySelector("#new [role=group]").scrollLeft > 0,
+  );
+  const offset = await rail.evaluate((e) => e.scrollLeft);
+  await cards.nth(2).locator("button[title]").click();
+  await dialog.getByRole("button", { name: "Add to cart" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByText("Added to cart", { exact: true }).first().waitFor();
+  assert.equal(await rail.evaluate((e) => e.scrollLeft), offset);
+  await next.click();
+  await page.locator("#new button[aria-label=Next]:disabled").waitFor();
+  await prev.click();
+  for (const [id, path] of [
+    ["categories", "?category=eye-care"],
+    ["concerns", "?concern=hydration"],
+    ["brands", "/a"],
+  ]) {
+    await page.goto(origin);
+    await page
+      .locator("#" + id + ' a[href="/collections' + path + '"]')
+      .click();
+    await page.waitForURL(origin + "/collections" + path);
+    await page.locator("main [data-slot=card] a").first().click();
+    await page.waitForURL("**/products/*");
+  }
+  await page
+    .context()
+    .addCookies([{ name: "language", value: "ar", url: origin }]);
+  await page.goto(origin);
+  await page.locator("html[dir=rtl] #new button:disabled").first().waitFor();
+  await swipe(hero, true);
+  await hero.locator('a[href="/collections?sort=new"]').waitFor();
+  assert.equal(await rail.evaluate((e) => e.scrollLeft), 0);
+  await swipe(rail, true);
+  await page.waitForFunction(
+    () => document.querySelector("#new [role=group]").scrollLeft < 0,
+  );
+  await page.waitForTimeout(650);
+  const visible = await cards.evaluateAll((nodes) =>
+    nodes.findIndex(
+      (n) =>
+        n.getBoundingClientRect().left >= 14 &&
+        n.getBoundingClientRect().right <= innerWidth - 14,
+    ),
+  );
+  assert(visible > 0);
+  await cards
+    .nth(visible)
+    .getByRole("button", { name: "أضيفي إلى السلة" })
+    .click();
+  await page.getByText("تمت الإضافة للسلة", { exact: true }).first().waitFor();
+  assert.equal(await dialog.count(), 0);
+  await page.locator('header button[aria-label="السلة"]').click();
+  await dialog
+    .getByText(/12\.75|25\.50/)
+    .first()
+    .waitFor();
+  products[1].isFeatured = false;
+  products[2].isBestSeller = false;
+  products[2].category = null;
+  await page.goto(origin);
+  await rail.waitFor();
+  assert.equal(await page.locator("#best,#picks,#bundles").count(), 0);
+  await page.close();
+  console.log("Passed homepage journeys");
 }
