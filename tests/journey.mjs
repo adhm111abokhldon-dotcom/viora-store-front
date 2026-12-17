@@ -12,11 +12,40 @@ const products = Array.from({ length: 26 }, (_, id) => ({
   isAvailable: id !== 0,
   images: [],
   description: "Test description",
+  createdAt: new Date(2026, 0, id + 1).toISOString(),
+  ...(id === 1
+    ? {
+        category: "eye-care",
+        skinConcerns: ["acne-pores", "hydration"],
+        isFeatured: true,
+        seoTitle: "English title",
+        seoDescription: "English summary",
+      }
+    : {}),
+  ...(id === 2 ? { category: "bundle", isBestSeller: true } : {}),
 }));
 let offline = false;
 const api = createServer((req, res) => {
-  const [, , , , slug] = req.url.split("/");
-  const found = slug ? products.find((x) => x.slug === slug) : products;
+  const url = new URL(req.url, "http://localhost");
+  const lang = url.searchParams.get("lang");
+  if (!["en", "ar"].includes(lang)) {
+    res.writeHead(400);
+    res.end();
+    return;
+  }
+  const slug = url.pathname.split("/")[4];
+  const localized = products.map((p) =>
+    lang === "ar"
+      ? {
+          ...p,
+          name: "غسول لطيف للعناية اليومية بالبشرة الحساسة والجافة " + p.id,
+          seoTitle: "عنوان عربي",
+          seoDescription: "وصف عربي",
+          description: "تفاصيل المنتج",
+        }
+      : p,
+  );
+  const found = slug ? localized.find((p) => p.slug === slug) : localized;
   res.writeHead(offline ? 503 : found ? 200 : 404, {
     "Content-Type": "application/json",
   });
@@ -69,7 +98,28 @@ try {
       target = new URL(route.request().url());
       return route.fulfill({ body: "intercepted" });
     });
+    await page.goto(origin);
+    await page.getByRole("heading", { name: "Viora Picks" }).waitFor();
+    await page.getByRole("heading", { name: "Best sellers" }).waitFor();
+    await page.goto(origin + "/collections");
+    if (width < 1024) await click("Filters");
+    for (const [name, label] of [
+      ["Category", "Eye care"],
+      ["Skin concerns", "Hydration"],
+    ]) {
+      await page.getByRole("combobox", { name }).click();
+      await page.getByRole("option", { name: label, exact: true }).click();
+    }
+    if (width < 1024)
+      await page.getByRole("button", { name: /Show results/ }).click();
+    await page.waitForURL("**/*category=eye-care*concern=hydration*");
+    assert.equal(await page.locator("[data-slot=card]").count(), 1);
     await page.goto(origin + "/products/item-1");
+    assert.equal(await page.title(), "English title");
+    assert.equal(
+      await page.locator("meta[name=description]").getAttribute("content"),
+      "English summary",
+    );
     await fits();
     await click("Increase quantity");
     await page.getByRole("button", { name: /Add to cart.*25.50/ }).click();
@@ -78,6 +128,29 @@ try {
     await page.reload();
     await page.getByText("USD $25.50").waitFor();
     await fits();
+    for (const [button, lang, title] of [
+      ["العربية", "ar", "عنوان عربي"],
+      ["English", "en", "English title"],
+    ]) {
+      if (width < 1024) await click(lang === "ar" ? "Menu" : "القائمة");
+      await click(button);
+      await page.locator("html[lang=" + lang + "]").waitFor();
+      await page.getByText("USD $25.50").waitFor();
+      const name =
+        lang === "ar"
+          ? "غسول لطيف للعناية اليومية بالبشرة الحساسة والجافة 1"
+          : "Cleanser 1";
+      await page
+        .locator("main")
+        .getByText(name, { exact: true })
+        .first()
+        .waitFor();
+      await page.goto(origin + "/products/item-1");
+      assert.equal(await page.title(), title);
+      assert.equal(await page.locator("main h1").innerText(), name);
+      await fits();
+      await page.goto(origin + "/cart");
+    }
     await page.getByRole("link", { name: "Checkout" }).click();
     await page.waitForURL("**/checkout");
     for (const [k, v] of Object.entries({
@@ -112,7 +185,7 @@ try {
     await page.locator("[data-slot=card]").first().waitFor();
     assert.equal(await page.locator("[data-slot=card]").count(), 13);
     await fits();
-    if (width < 1024) await click("Filters & sorting");
+    if (width < 1024) await click("Filters");
     await page.getByRole("combobox", { name: "Availability" }).click();
     await page.getByRole("option", { name: "In stock", exact: true }).click();
     await page.waitForURL("**/*stock=in*");
@@ -123,7 +196,11 @@ try {
     await page.waitForURL("**/*q=Cleanser+15*");
     await page.reload();
     assert.equal(await page.locator("[data-slot=card]").count(), 1);
-    await click("Add to cart");
+    await page.getByRole("button", { name: /Quick view/ }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Add to cart", exact: true })
+      .click();
     await page.getByRole("link", { name: "View cart" }).click();
     await page.waitForURL("**/cart");
     const removed = products.splice(15, 1)[0];
@@ -142,6 +219,11 @@ try {
     await page.locator("html[dir=rtl]").waitFor();
     await fits();
     await page.goto(origin + "/collections");
+    await page.locator("[data-slot=card]").first().waitFor();
+    await fits();
+    await page.goto(origin + "/search?q=" + encodeURIComponent("غسول"));
+    await page.locator("button[title]").first().click();
+    await page.getByRole("dialog").getByText(/غسول/).first().waitFor();
     await fits();
     assert.equal(
       (await page.goto(origin + "/products/not-found")).status(),

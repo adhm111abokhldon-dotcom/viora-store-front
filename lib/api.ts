@@ -1,10 +1,16 @@
 import "server-only";
 import { cache } from "react";
-import { Product, cents } from "./catalog";
+import type { Lang } from "./copy";
+import { Product, cents, categories, concerns } from "./catalog";
 const base =
   process.env.VIORA_API_URL?.replace(/\/$/, "") ??
   "https://viora-store-backend.onrender.com/api";
-function parse(p: Product): Product {
+type PublicProduct = Pick<
+  Product,
+  "id" | "name" | "slug" | "isAvailable" | "defaultSalePrice"
+> &
+  Partial<{ [K in keyof Product]: Product[K] | null }>;
+function parse(p: PublicProduct): Product {
   if (
     !p.slug ||
     !p.name ||
@@ -34,35 +40,48 @@ function parse(p: Product): Product {
     id,
     slug,
     name,
-    brand,
+    brand: brand ?? null,
     defaultSalePrice,
     isAvailable,
-    size,
-    sizeUnit,
-    shortDescription,
-    description,
-    benefits,
-    ingredients,
-    howToUse,
-    createdAt,
+    size: size ?? null,
+    sizeUnit: sizeUnit ?? null,
+    shortDescription: shortDescription ?? null,
+    description: description ?? null,
+    benefits: benefits ?? null,
+    ingredients: ingredients ?? null,
+    howToUse: howToUse ?? null,
+    createdAt: createdAt ?? "",
+    productNumber: p.productNumber,
+    updatedAt: p.updatedAt,
+    category: categories.find((c) => c === p.category) ?? null,
+    skinConcerns: concerns.filter(
+      (c) => Array.isArray(p.skinConcerns) && p.skinConcerns.includes(c),
+    ),
+    isFeatured: p.isFeatured === true,
+    isBestSeller: p.isBestSeller === true,
+    sortOrder: p.sortOrder ?? null,
+    seoTitle: p.seoTitle?.trim() || null,
+    seoDescription: p.seoDescription?.trim() || null,
     images: (p.images ?? []).filter((url) => url.startsWith("https://")),
   };
 }
-async function request(slug?: string) {
+async function request(lang: Lang, slug?: string) {
   const res = await fetch(
     base +
       "/products/storefront" +
-      (slug ? "/" + encodeURIComponent(slug) : ""),
+      (slug ? "/" + encodeURIComponent(slug) : "") +
+      "?lang=" +
+      lang,
     { cache: "no-store", signal: AbortSignal.timeout(60000) },
   );
   if (slug && res.status === 404) return null;
   if (!res.ok) throw Error("Catalog unavailable");
   return res.json();
 }
-export const list = cache(async (): Promise<Product[]> =>
-  (await request()).map(parse),
+export const list = cache(async (lang: Lang): Promise<Product[]> =>
+  (await request(lang)).map(parse),
 );
-export const detail = cache(async (slug: string) => {
-  const item = await request(slug);
+export const detail = cache(async (lang: Lang, slug: string) => {
+  const item = await request(lang, slug);
   return item === null ? null : parse(item);
 });

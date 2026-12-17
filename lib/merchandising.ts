@@ -1,40 +1,95 @@
-﻿import { Product } from "./catalog";
-
-// Add reviewed storefront slugs only. Missing or archived entries are ignored.
-export const concerns = ["acne", "spots", "aging", "water", "glow"] as const;
-export type Concern = (typeof concerns)[number];
-const curated: Record<Concern | "bundles", readonly string[]> = {
-  acne: [],
-  spots: [],
-  aging: [],
-  water: [],
-  glow: [],
-  bundles: [],
-};
-export function inGroup(p: Product, group: string) {
+import { Product, concerns, categories } from "./catalog";
+export function matches(p: Product, query: string) {
+  return [p.name, p.brand, p.shortDescription, p.description, p.benefits]
+    .join(" ")
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
+}
+export function newest(a: Product, b: Product) {
   return (
-    Object.hasOwn(curated, group) &&
-    curated[group as keyof typeof curated].includes(p.slug)
+    (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) ||
+    b.id - a.id
   );
 }
 export function merchandise(items: Product[]) {
-  const bundles = items.filter((p) => inGroup(p, "bundles"));
-  const available = items.filter((p) => p.isAvailable && !bundles.includes(p));
-  const dated = available
-    .filter((p) => Number.isFinite(Date.parse(p.createdAt)))
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-  const latest = dated.slice(0, Math.min(4, Math.max(0, available.length - 4)));
-  const candidates = available.filter((p) => !latest.includes(p));
-  const different = candidates.filter(
-    (p, i) => candidates.findIndex((x) => x.brand === p.brand) === i,
+  // The API already applies sortOrder and tie breakers. Preserve that order.
+  const groups = new Map<string, Product[]>();
+  for (const p of items) {
+    if (!p.brand?.trim()) continue;
+    const group = groups.get(p.brand) ?? [];
+    group.push(p);
+    groups.set(p.brand, group);
+  }
+  const brands = [...groups.keys()].sort();
+  const bundles = items.filter((p) => p.category === "bundle");
+  const active = concerns.filter((c) =>
+    items.some((p) => p.skinConcerns.includes(c)),
   );
-  const picks = [
-    ...different,
-    ...candidates.filter((p) => !different.includes(p)),
-  ].slice(0, 4);
-  const brands = Array.from(
-    new Set(items.map((p) => p.brand).filter((x): x is string => !!x?.trim())),
-  ).sort();
-  const active = concerns.filter((c) => items.some((p) => inGroup(p, c)));
-  return { brands, picks, latest, bundles, active };
+  const types = categories.filter((c) => items.some((p) => p.category === c));
+  const latest = items
+    .filter(
+      (p) =>
+        p.category !== "bundle" && Number.isFinite(Date.parse(p.createdAt)),
+    )
+    .sort(newest)
+    .slice(0, 5);
+  // Keep a product in at most two shelves, including flags that overlap.
+  const shown = new Set([...latest, ...bundles]);
+  const repeated = new Set<Product>();
+  function take(group: Product[], limit: number) {
+    const chosen = group.filter((p) => !repeated.has(p)).slice(0, limit);
+    for (const p of chosen) {
+      if (shown.has(p)) repeated.add(p);
+      shown.add(p);
+    }
+    return chosen;
+  }
+  const best = take(
+    items.filter((p) => p.isBestSeller),
+    5,
+  );
+  const picks = take(
+    items.filter((p) => p.isFeatured),
+    5,
+  );
+  const shelves: { brand: string; products: Product[] }[] = [];
+  // Give each eligible brand a row only if it adds at least two unseen products.
+  for (const [brand, group] of groups) {
+    const eligible = group.filter((p) => !bundles.includes(p));
+    const unseen = eligible.filter((p) => !shown.has(p));
+    if (eligible.length < 3 || unseen.length < 2) continue;
+    const products = take(
+      unseen.length >= 3
+        ? unseen
+        : eligible.filter((p) => !shown.has(p) || !repeated.has(p)),
+      5,
+    );
+    shelves.push({ brand, products });
+  }
+  const more = items.filter((p) => !shown.has(p)).slice(0, 10);
+  return {
+    brands,
+    groups,
+    picks,
+    latest,
+    bundles,
+    active,
+    types,
+    shelves,
+    best,
+    more,
+  };
+}
+export function relatedProducts(items: Product[], current: Product) {
+  function rank(p: Product) {
+    return (
+      Number(!!current.brand && p.brand === current.brand) * 4 +
+      Number(current.skinConcerns.some((c) => p.skinConcerns.includes(c))) * 2 +
+      Number(!!current.category && p.category === current.category)
+    );
+  }
+  return items
+    .filter((p) => p.id !== current.id)
+    .sort((a, b) => rank(b) - rank(a))
+    .slice(0, 4);
 }

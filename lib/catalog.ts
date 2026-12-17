@@ -1,4 +1,36 @@
-﻿export type Product = {
+export const categories = [
+  "serum",
+  "cream",
+  "cleanser",
+  "toner",
+  "eye-care",
+  "mask",
+  "sunscreen",
+  "mist",
+  "exfoliant",
+  "ampoule",
+  "bundle",
+  "other",
+] as const;
+export const concerns = [
+  "acne-pores",
+  "pigmentation",
+  "anti-aging",
+  "hydration",
+  "glow",
+] as const;
+export type Category = (typeof categories)[number];
+export type Concern = (typeof concerns)[number];
+export type Product = {
+  productNumber?: string | null;
+  updatedAt?: string | null;
+  category: Category | null;
+  skinConcerns: Concern[];
+  isFeatured: boolean;
+  isBestSeller: boolean;
+  sortOrder: number | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
   id: number;
   slug: string;
   name: string;
@@ -15,7 +47,7 @@
   howToUse: string | null;
   createdAt: string;
 };
-export const cents = (p: Product) =>
+export const cents = (p: Pick<Product, "defaultSalePrice">) =>
   Math.round(Number(p.defaultSalePrice) * 100);
 export const usd = (n: number) => "$" + (n / 100).toFixed(2);
 export const brandSlug = (s: string) =>

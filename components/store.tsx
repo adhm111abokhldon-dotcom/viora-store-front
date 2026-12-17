@@ -60,7 +60,7 @@ export default function Store({
             <Home />
           </main>
         ) : (
-          <main data-detail={!!product} className="wrap space-y-8 pt-7 pb-20">
+          <main data-detail={!!product} className="wrap space-y-5 pt-4 pb-12">
             <Breadcrumb aria-label={t.crumb}>
               <BreadcrumbList>
                 <BreadcrumbItem>
@@ -84,7 +84,19 @@ export default function Store({
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-            {!product && <h1>{title}</h1>}
+            {!product &&
+              (brand ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-secondary px-6 py-4">
+                  <h1 className="wrap-anywhere">
+                    <bdi>{brand}</bdi>
+                  </h1>
+                  <span className="text-sm">
+                    {t.result} ({shop.merch.groups.get(brand)?.length})
+                  </span>
+                </div>
+              ) : (
+                <h1>{title}</h1>
+              ))}
             {info ? (
               <div className="max-w-2xl space-y-6 border-s-4 border-primary bg-secondary p-6 leading-8 lg:p-10">
                 <p>

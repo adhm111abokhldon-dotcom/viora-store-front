@@ -1,8 +1,12 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useRef, type Ref } from "react";
 import {
+  ArrowRight,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
   Minus,
   Plus,
   Expand,
@@ -12,6 +16,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { Product, cents, usd, productUrl, brandSlug } from "@/lib/catalog";
+import { relatedProducts } from "@/lib/merchandising";
 import { useShop } from "./shop";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -27,16 +32,25 @@ export function Photo({
   p,
   index = 0,
   large = false,
+  thumbnail = false,
+  card = false,
 }: {
   p: Product;
   index?: number;
   large?: boolean;
+  thumbnail?: boolean;
+  card?: boolean;
 }) {
   const { t } = useShop();
   const src = p.images[index];
   const [failed, fail] = useState("");
   return (
-    <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-md bg-muted">
+    <span
+      className={
+        "relative grid aspect-square w-full place-items-center overflow-hidden rounded-md " +
+        (thumbnail ? "bg-transparent" : card ? "max-h-72 bg-muted" : "bg-muted")
+      }
+    >
       {src && failed !== src ? (
         <Image
           fill
@@ -44,9 +58,11 @@ export function Photo({
           alt={p.name}
           unoptimized={!src.startsWith("https://res.cloudinary.com/")}
           sizes={
-            large
-              ? "(max-width: 768px) 100vw, 55vw"
-              : "(max-width: 768px) 50vw, 25vw"
+            thumbnail
+              ? "96px"
+              : large
+                ? "(max-width: 768px) 100vw, 55vw"
+                : "(max-width: 768px) 50vw, 25vw"
           }
           className="object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
           onError={() => fail(src)}
@@ -114,13 +130,24 @@ function Status({ p }: { p: Product }) {
     </Badge>
   );
 }
-function Buy({ p, n = 1 }: { p: Product; n?: number }) {
+function Buy({
+  p,
+  n = 1,
+  done,
+}: {
+  p: Product;
+  n?: number;
+  done?: () => void;
+}) {
   const { add, t, ready, items } = useShop();
   return (
     <Button
       className="min-h-12 min-w-0 grow gap-1 whitespace-normal px-2! md:gap-2"
       disabled={!p.isAvailable || !ready || !items}
-      onClick={() => add(p, n)}
+      onClick={() => {
+        done?.();
+        add(p, n);
+      }}
     >
       {p.isAvailable && n === 1 && <ShoppingBag className="size-4" />}
       {p.isAvailable ? t.add : t.sold}
@@ -128,60 +155,208 @@ function Buy({ p, n = 1 }: { p: Product; n?: number }) {
     </Button>
   );
 }
+function QuickView({ p }: { p: Product }) {
+  const { t } = useShop();
+  const [open, setOpen] = useState(false);
+  const [qty, setQty] = useState(1);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v);
+        if (v) setQty(1);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          variant="outline"
+          className="absolute end-2 top-2 size-11 rounded-full bg-background shadow-sm hover:bg-accent"
+          aria-label={t.quick + " · " + p.name}
+          title={t.quick}
+        >
+          <Eye className="size-5" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        closeLabel={t.close}
+        aria-describedby={undefined}
+        className="max-h-9/10 overflow-y-auto p-5 sm:max-w-3xl sm:grid-cols-2 sm:items-center sm:p-8"
+      >
+        <div className="mx-auto w-3/5 sm:w-full">
+          <Photo p={p} large />
+        </div>
+        <div className="min-w-0 space-y-3">
+          {p.brand && <p className="eyebrow">{p.brand}</p>}
+          <DialogTitle className="text-start text-xl leading-snug wrap-anywhere">
+            <bdi>{p.name}</bdi>
+          </DialogTitle>
+          <div className="flex flex-wrap items-center gap-3">
+            <bdi className="text-xl font-bold">{usd(cents(p))}</bdi>
+            <Status p={p} />
+            {p.size && (
+              <bdi>
+                {p.size} {p.sizeUnit}
+              </bdi>
+            )}
+          </div>
+          {p.shortDescription && (
+            <p className="line-clamp-3 text-sm text-muted-foreground">
+              <bdi>{p.shortDescription}</bdi>
+            </p>
+          )}
+          {p.category && <Badge variant="secondary">{t[p.category]}</Badge>}
+          <Quantity value={qty} change={setQty} />
+          <div className="flex">
+            <Buy p={p} n={qty} done={() => setOpen(false)} />
+          </div>
+          <Link
+            href={productUrl(p)}
+            onClick={() => setOpen(false)}
+            className="flex min-h-10 items-center gap-2 text-sm font-medium text-primary underline"
+          >
+            {t.full}
+            <ArrowRight className="size-4 rtl:rotate-180" />
+          </Link>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+export function ProductShelf({
+  title,
+  subtitle,
+  products,
+  href,
+  id,
+}: {
+  title: string;
+  subtitle?: string;
+  products: Product[];
+  href: string;
+  id?: string;
+}) {
+  const { t } = useShop();
+  const railRef = useRef<HTMLDivElement>(null);
+  function slide(step: number) {
+    const row = railRef.current;
+    if (row)
+      row.scrollBy({
+        left:
+          step *
+          (row.clientWidth + parseFloat(getComputedStyle(row).columnGap)) *
+          (row.matches(":dir(rtl)") ? -1 : 1),
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+  }
+  if (!products.length) return null;
+  return (
+    <section id={id} className="wrap section-block">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl wrap-anywhere sm:text-2xl lg:text-3xl">
+            <bdi>{title}</bdi>
+          </h2>
+          {subtitle && (
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {products.length > 2 && (
+            <div className="flex gap-1 lg:hidden">
+              <Button
+                variant="outline"
+                className="size-10"
+                size="icon"
+                aria-label={t.previous}
+                onClick={() => slide(-1)}
+              >
+                <ChevronLeft className="rtl:rotate-180" />
+              </Button>
+              <Button
+                variant="outline"
+                className="size-10"
+                size="icon"
+                aria-label={t.next}
+                onClick={() => slide(1)}
+              >
+                <ChevronRight className="rtl:rotate-180" />
+              </Button>
+            </div>
+          )}
+          <Link
+            href={href}
+            className="ms-2 flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold text-primary hover:underline"
+          >
+            {t.all}
+            <ArrowRight className="hidden size-4 sm:block rtl:rotate-180" />
+          </Link>
+        </div>
+      </div>
+      <Grid products={products} rail railRef={railRef} />
+    </section>
+  );
+}
 export function Grid({
   products,
   rail = false,
-  compact = false,
+  railRef,
 }: {
   products: Product[];
   rail?: boolean;
-  compact?: boolean;
+  railRef?: Ref<HTMLDivElement>;
 }) {
+  const layout =
+    products.length === 3
+      ? "lg:grid-cols-3"
+      : products.length >= 5
+        ? "lg:grid-cols-5"
+        : "lg:grid-cols-4";
   return (
     <div
+      ref={railRef}
       className={
-        compact
-          ? "grid gap-5 lg:grid-cols-2"
-          : rail
-            ? "rail"
-            : "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6"
+        rail
+          ? "rail " + layout
+          : "grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 xl:grid-cols-5"
       }
     >
       {products.map((p) => (
         <Card
           key={p.id}
           className={
-            compact
-              ? "grid grid-cols-2 items-center gap-4 rounded-md border-0 bg-muted p-3 shadow-none md:p-5"
-              : "min-w-0 snap-start gap-2 rounded-none border-0 bg-transparent py-0 shadow-none in-[.rail]:w-3/5 in-[.rail]:shrink-0 md:in-[.rail]:w-1/3 lg:in-[.rail]:w-auto"
+            "min-w-0 gap-2 rounded-none border-0 bg-transparent py-0 shadow-none " +
+            (rail
+              ? "shelf-item shrink-0 snap-start sm:w-56 lg:w-auto lg:min-w-0"
+              : "")
           }
         >
-          <Link
-            className="group block"
-            href={productUrl(p)}
-            aria-label={p.name}
-          >
-            <Photo p={p} />
-          </Link>
-          <div className="flex min-w-0 grow flex-col gap-3">
+          <div className="relative">
             <Link
-              className="group grow space-y-2 hover:underline"
+              className="group block"
               href={productUrl(p)}
+              aria-label={p.name}
             >
-              {p.brand && (
-                <div className="eyebrow mt-4 truncate">{p.brand}</div>
-              )}
-              <h3 className="line-clamp-2 text-start text-sm font-medium wrap-anywhere md:text-base">
-                <bdi>{p.name}</bdi>
-              </h3>
+              <Photo p={p} card />
             </Link>
-            <div className="flex flex-wrap items-center justify-between gap-1">
-              <bdi className="font-bold tabular-nums">{usd(cents(p))}</bdi>
-              <Status p={p} />
-            </div>
-            <div className="flex">
-              <Buy p={p} />
-            </div>
+            <QuickView p={p} />
+          </div>
+          <Link
+            className="grow space-y-1 pt-1 hover:underline"
+            href={productUrl(p)}
+          >
+            {p.brand && <div className="eyebrow truncate">{p.brand}</div>}
+            <h3 className="line-clamp-2 text-sm font-medium wrap-anywhere lg:text-base">
+              <bdi>{p.name}</bdi>
+            </h3>
+          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <bdi className="font-bold tabular-nums">{usd(cents(p))}</bdi>
+            <Status p={p} />
+          </div>
+          <div className="flex">
+            <Buy p={p} />
           </div>
         </Card>
       ))}
@@ -192,19 +367,11 @@ export function Detail({ p }: { p: Product }) {
   const { t, items, settings } = useShop();
   const [index, select] = useState(0);
   const [n, set] = useState(1);
-  const related = items
-    ?.filter((x) => x.id !== p.id)
-    .sort(
-      (a, b) =>
-        Number(!!p.brand && b.brand === p.brand) -
-          Number(!!p.brand && a.brand === p.brand) ||
-        Number(b.isAvailable) - Number(a.isAvailable),
-    )
-    .slice(0, 4);
+  const related = relatedProducts(items ?? [], p);
   return (
     <>
       <div className="grid items-start gap-6 md:grid-cols-2 md:gap-8 xl:gap-16">
-        <div className="min-w-0 lg:sticky lg:top-26">
+        <div className="relative mx-auto w-full min-w-0 max-w-lg lg:sticky lg:top-26">
           <Dialog>
             <DialogTrigger
               disabled={!p.images.length}
@@ -226,7 +393,27 @@ export function Detail({ p }: { p: Product }) {
             </DialogContent>
           </Dialog>
           {p.images.length > 1 && (
-            <div className="mt-3 flex gap-3 overflow-auto">
+            <div className="mt-3 flex gap-2 overflow-auto">
+              <Button
+                size="icon"
+                variant="outline"
+                className="absolute start-2 top-1/3 size-11"
+                aria-label={t.previous}
+                onClick={() =>
+                  select((index + p.images.length - 1) % p.images.length)
+                }
+              >
+                <ChevronLeft className="rtl:rotate-180" />
+              </Button>
+              <Button
+                size="icon"
+                variant="outline"
+                className="absolute end-2 top-1/3 size-11"
+                aria-label={t.next}
+                onClick={() => select((index + 1) % p.images.length)}
+              >
+                <ChevronRight className="rtl:rotate-180" />
+              </Button>
               {p.images.map((src, i) => (
                 <button
                   key={src + i}
@@ -241,7 +428,7 @@ export function Detail({ p }: { p: Product }) {
             </div>
           )}
         </div>
-        <div className="flex min-w-0 flex-col gap-5 wrap-anywhere">
+        <div className="flex min-w-0 flex-col gap-3 wrap-anywhere lg:gap-4">
           {p.brand && (
             <Link
               className="eyebrow self-start"
@@ -293,6 +480,27 @@ export function Detail({ p }: { p: Product }) {
               </a>
             )}
           </div>
+          {(p.category || p.skinConcerns.length > 0) && (
+            <div className="flex flex-wrap gap-2">
+              {p.category && (
+                <Link
+                  className="text-sm text-primary underline"
+                  href={"/collections?category=" + p.category}
+                >
+                  {t[p.category]}
+                </Link>
+              )}
+              {p.skinConcerns.map((c) => (
+                <Link
+                  key={c}
+                  className="text-sm text-primary underline"
+                  href={"/collections?concern=" + c}
+                >
+                  {t[c]}
+                </Link>
+              ))}
+            </div>
+          )}
           <Accordion type="multiple">
             {(
               [
@@ -304,7 +512,7 @@ export function Detail({ p }: { p: Product }) {
               ] as const
             ).map((k) => {
               const value = k === "delivery" ? t.fee : p[k];
-              return value ? (
+              return value?.trim() ? (
                 <AccordionItem key={k} value={k}>
                   <AccordionTrigger className="py-5 text-base font-semibold">
                     {t[k]}
@@ -318,12 +526,7 @@ export function Detail({ p }: { p: Product }) {
           </Accordion>
         </div>
       </div>
-      {!!related?.length && (
-        <section className="mt-16 space-y-7">
-          <h2>{t.related}</h2>
-          <Grid products={related} rail />
-        </section>
-      )}
+      <ProductShelf title={t.related} href="/collections" products={related} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useSearchParams, usePathname } from "next/navigation";
 import { useState } from "react";
-import { inGroup, concerns } from "@/lib/merchandising";
+import { newest, matches } from "@/lib/merchandising";
 import {
   Sheet,
   SheetContent,
@@ -11,7 +11,7 @@ import {
 } from "./ui/sheet";
 import { Search, SlidersHorizontal, SearchX } from "lucide-react";
 import Link from "next/link";
-import { cents } from "@/lib/catalog";
+import { cents, categories, concerns } from "@/lib/catalog";
 import { useShop } from "./shop";
 import { Grid } from "./product";
 import {
@@ -25,9 +25,11 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 export function SearchBox({
   initial = "",
+  onQuery,
   run,
 }: {
   initial?: string;
+  onQuery?: (v: string) => void;
   run?: (q: string) => void;
 }) {
   const { t } = useShop();
@@ -51,6 +53,7 @@ export function SearchBox({
         aria-label={t.search}
         placeholder={t.find}
         defaultValue={initial}
+        onChange={(e) => onQuery?.(e.target.value)}
       />
       <Button variant="ghost" size="icon" aria-label={t.search}>
         <Search />
@@ -67,6 +70,7 @@ export function Catalog({ brand }: { brand?: string }) {
   const brands = merch.brands;
   function set(key: string, value: string) {
     const next = new URLSearchParams(params);
+    if (key === "category") next.delete("group");
     if (!value || (key !== "q" && value === "all")) next.delete(key);
     else next.set(key, value);
     window.history.pushState(null, "", path + (next.size ? "?" + next : ""));
@@ -75,25 +79,33 @@ export function Catalog({ brand }: { brand?: string }) {
     stock = params.get("stock"),
     order = params.get("sort"),
     selected = brand || params.get("brand");
+  const category =
+    categories.find((c) => params.get("category") === c) ??
+    (params.get("group") === "bundles" ? "bundle" : undefined);
+  const featured = params.get("featured") === "true",
+    best = params.get("bestSeller") === "true";
   const results = (items || []).filter(
     (p) =>
-      (!concern || inGroup(p, concern)) &&
+      (!category || p.category === category) &&
+      (!featured || p.isFeatured) &&
+      (!best || p.isBestSeller) &&
+      (!concern || p.skinConcerns.includes(concern)) &&
       (!selected || p.brand === selected) &&
       (!stock || p.isAvailable === (stock === "in")) &&
-      [p.name, p.brand, p.shortDescription]
-        .join(" ")
-        .toLowerCase()
-        .includes(q.trim().toLowerCase()),
+      matches(p, q),
   );
-  if (!order)
-    results.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  if (order === "new") results.sort(newest);
   if (order === "low" || order === "high")
     results.sort((a, b) => (cents(a) - cents(b)) * (order === "low" ? 1 : -1));
   function filter(key: string, label: string, options: string[][]) {
     return (
       <Select
         dir={lang === "ar" ? "rtl" : "ltr"}
-        value={params.get(key) || "all"}
+        value={
+          options.some(([v]) => v === params.get(key))
+            ? params.get(key)!
+            : "all"
+        }
         onValueChange={(v) => set(key, v)}
       >
         <SelectTrigger
@@ -112,6 +124,12 @@ export function Catalog({ brand }: { brand?: string }) {
       </Select>
     );
   }
+  const sort = filter("sort", t.sort, [
+    ["all", t.recommended],
+    ["new", t.new],
+    ["low", t.low],
+    ["high", t.high],
+  ]);
   const controls = (
     <>
       {" "}
@@ -122,31 +140,38 @@ export function Catalog({ brand }: { brand?: string }) {
       ) : (
         filter("brand", t.brand, [["all", t.any], ...brands.map((b) => [b, b])])
       )}
+      {!!merch.types.length &&
+        filter("category", t.category, [
+          ["all", t.allCategories],
+          ...merch.types.map((c) => [c, t[c]]),
+        ])}
+      {!!merch.active.length &&
+        filter("concern", t.skin, [
+          ["all", t.allConcerns],
+          ...merch.active.map((c) => [c, t[c]]),
+        ])}
       {filter("stock", t.availability, [
         ["all", t.both],
         ["in", t.available],
         ["out", t.sold],
-      ])}
-      {filter("sort", t.sort, [
-        ["all", t.new],
-        ["low", t.low],
-        ["high", t.high],
       ])}
     </>
   );
   const clear = () => window.history.pushState(null, "", path);
   return (
     <section className="space-y-5">
-      <div className="flex flex-col gap-3 border-y py-4 lg:flex-row lg:items-center">
-        <div className="min-w-0 grow">
+      <div className="grid grid-cols-2 gap-2 border-y py-3 lg:grid-cols-4">
+        <div className="col-span-2 min-w-0 grow">
           <SearchBox key={q} initial={q} run={(v) => set("q", v)} />
         </div>
-        <div className="hidden gap-3 lg:grid lg:grid-cols-3">{controls}</div>
+        <div className="hidden gap-3 lg:col-span-4 lg:row-start-2 lg:flex">
+          {controls}
+        </div>
         <Sheet open={open} onOpenChange={toggle}>
           <SheetTrigger asChild>
             <Button variant="outline" className="h-11 lg:hidden">
               <SlidersHorizontal />
-              {t.filter}
+              {t.filters}
             </Button>
           </SheetTrigger>
           <SheetContent
@@ -155,7 +180,7 @@ export function Catalog({ brand }: { brand?: string }) {
             aria-describedby={undefined}
             className="mx-auto max-h-9/10 max-w-xl gap-5 overflow-auto rounded-t-xl p-6"
           >
-            <SheetTitle className="text-start">{t.filter}</SheetTitle>
+            <SheetTitle className="text-start">{t.filters}</SheetTitle>
             {controls}
             <Button variant="link" onClick={clear}>
               {t.clear}
@@ -167,18 +192,24 @@ export function Catalog({ brand }: { brand?: string }) {
             </SheetClose>
           </SheetContent>
         </Sheet>
+        <div className="min-w-0 lg:col-span-2">{sort}</div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span aria-live="polite" className="font-medium">
-          {concern && t[concern] + " � "}
-          {t.result} ({results.length})
-        </span>
-        {params.size > 0 && (
-          <Button variant="link" onClick={clear}>
-            {t.clear}
-          </Button>
-        )}
-      </div>
+      {(!brand || params.size > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span aria-live="polite" className="font-medium">
+            {category && t[category] + " · "}
+            {featured && t.featured + " · "}
+            {best && t.best + " · "}
+            {concern && t[concern] + " · "}
+            {t.result} ({results.length})
+          </span>
+          {params.size > 0 && (
+            <Button variant="link" onClick={clear}>
+              {t.clear}
+            </Button>
+          )}
+        </div>
+      )}
       {results.length ? (
         <Grid products={results} />
       ) : (

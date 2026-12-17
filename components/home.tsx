@@ -4,17 +4,13 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  Truck,
   MessageCircle,
-  ShoppingBag,
-  Headphones,
   RefreshCw,
 } from "lucide-react";
-import { concerns } from "@/lib/merchandising";
 import { brandSlug } from "@/lib/catalog";
 import { useShop } from "./shop";
 import { Button } from "./ui/button";
-import { Grid, Photo } from "./product";
+import { Photo, ProductShelf } from "./product";
 
 export function Retry() {
   const { t } = useShop();
@@ -29,258 +25,155 @@ export function Retry() {
   );
 }
 function Hero() {
-  const { t, merch, settings } = useShop();
-  const picks = merch.picks.length > 0;
+  const { t } = useShop();
   return (
-    <section className="relative isolate bg-rosewash">
-      <div className="relative aspect-video md:absolute md:inset-0 md:-z-10 md:aspect-auto">
-        <Image
-          alt=""
-          preload
-          src="/beauty.png"
-          fill
-          sizes="100vw"
-          className="portrait object-cover rtl:-scale-x-100"
-        />
-      </div>
-      <div className="wrap flex flex-col items-center justify-center py-7 text-center md:min-h-88 md:items-start md:py-10 md:text-start lg:min-h-104 xl:min-h-120">
-        <div className="eyebrow mb-3 flex items-center gap-3 text-primary before:h-px before:w-8 before:bg-current">
-          {t.intro}
-        </div>
+    <section className="relative isolate overflow-hidden bg-rosewash">
+      <Image
+        alt=""
+        preload
+        src="/beauty.png"
+        fill
+        sizes="100vw"
+        className="portrait -z-10 object-cover rtl:-scale-x-100"
+      />
+      <div className="wrap flex min-h-44 flex-col items-start justify-center py-5 sm:min-h-52 lg:min-h-60 xl:min-h-68">
+        <p className="eyebrow mb-2 hidden text-primary sm:block">{t.intro}</p>
         <h1 className="campaign">
           {t.hero}
           <br />
           <em className="font-serif text-primary">{t.accent}</em>
         </h1>
-        <p className="mt-3 max-w-xs text-sm leading-relaxed md:w-2/5 lg:max-w-sm lg:text-base">
-          {t.lead}
-        </p>
-        <div className="mt-5 flex items-center gap-5 lg:mt-7 lg:gap-8">
-          <Button asChild className="cta">
-            <Link href={picks ? "/#picks" : "/collections"}>
-              {picks ? t.picks : t.shop}
-              <ArrowRight className="ms-2 rtl:rotate-180" />
-            </Link>
-          </Button>
-          {(picks || merch.active.length > 0 || settings.phone) && (
-            <Link
-              className="border-b border-current py-1 text-sm font-semibold text-primary"
-              href={picks ? "/collections" : "/#concerns"}
-            >
-              {picks ? t.collections : t.skin}
-            </Link>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-function TrustStrip() {
-  const { t, settings } = useShop();
-  const benefits = [
-    { Icon: Truck, title: t.local, href: "/shipping" },
-    { Icon: ShoppingBag, title: t.easy, href: "/collections" },
-    ...(settings.phone
-      ? [
-          {
-            Icon: MessageCircle,
-            title: t.orders,
-            href: "https://wa.me/" + settings.phone,
-          },
-          { Icon: Headphones, title: t.personal, href: "/#help" },
-        ]
-      : []),
-  ];
-  return (
-    <div className="border-b bg-secondary">
-      <div className="wrap grid grid-cols-2 gap-y-4 py-5 md:flex md:divide-x md:py-6">
-        {benefits.map(({ Icon, title, href }) => (
-          <Link
-            key={title}
-            className="flex flex-1 items-center justify-center gap-2 text-xs font-medium text-wine md:text-sm lg:gap-3"
-            href={href}
-          >
-            <Icon
-              strokeWidth={1.5}
-              className="size-5 shrink-0 text-primary lg:size-6"
-            />
-            {title}
+        <Button asChild className="mt-4 h-11 px-5!">
+          <Link href="/collections">
+            {t.shopNow}
+            <ArrowRight className="ms-2 rtl:rotate-180" />
           </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
-function ConcernGrid() {
-  const { t, settings, merch } = useShop();
-  const mapped = merch.active.length > 0;
-  if (!mapped && !settings.phone) return null;
-  const offsets = [
-    "texture-one",
-    "texture-two",
-    "texture-three",
-    "texture-four",
-    "texture-five",
-  ];
-  return (
-    <section className="wrap section-block" id="concerns">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2>{mapped ? t.concerns : t.guide}</h2>
-        {!mapped && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <MessageCircle className="size-4" />
-            {t.guidance}
-          </p>
-        )}
-      </div>
-      <div className="flex snap-x gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 lg:gap-5">
-        {concerns.map((key, i) => {
-          if (mapped && !merch.active.includes(key)) return null;
-          const href = mapped
-            ? "/collections?concern=" + key
-            : "https://wa.me/" +
-              settings.phone +
-              "?text=" +
-              encodeURIComponent(t.question + " " + t[key] + "?");
-          return (
-            <Link
-              key={key}
-              href={href}
-              className="group w-36 shrink-0 snap-start md:w-auto"
-            >
-              <div className="relative aspect-5/4 overflow-hidden rounded-md bg-muted">
-                <Image
-                  width={2172}
-                  height={724}
-                  src="/textures.png"
-                  sizes="(max-width:768px) 740px,100vw"
-                  alt=""
-                  className={"texture " + offsets[i]}
-                />
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-1 text-sm font-semibold group-hover:text-primary lg:text-base">
-                {t[key]}
-                <ArrowUpRight className="size-4 shrink-0 rtl:-scale-x-100" />
-              </div>
-            </Link>
-          );
-        })}
+        </Button>
       </div>
     </section>
   );
 }
 function Brands() {
-  const { merch, items, t } = useShop();
-  return merch.brands.length ? (
-    <section className="wrap section-block" id="brands">
-      <h2>{t.byBrand}</h2>
-      <div
-        className={
-          merch.brands.length <= 2
-            ? "grid grid-cols-2 gap-3"
-            : "grid grid-cols-2 gap-3 lg:grid-cols-4"
-        }
-      >
+  const { merch, t } = useShop();
+  if (!merch.brands.length) return null;
+  return (
+    <section id="brands" className="wrap section-block">
+      <h2>{t.featuredBrands}</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {merch.brands.map((brand) => {
-          const p = items?.find((p) => p.brand === brand && p.images.length);
+          const group = merch.groups.get(brand)!;
+          const images = group.filter((p) => p.images.length).slice(0, 2);
           return (
             <Link
               key={brand}
               href={"/collections/" + brandSlug(brand)}
-              className="group flex min-h-24 items-center justify-center gap-2 bg-muted p-3 transition-colors hover:bg-secondary"
+              className="group flex min-h-27 items-center justify-between gap-3 overflow-hidden rounded-md bg-secondary ps-5 even:bg-accent"
             >
-              {p && (
-                <span className="hidden w-20 shrink-0 sm:block">
-                  <Photo p={p} />
+              <div className="min-w-0">
+                <h3 className="text-xl font-semibold wrap-anywhere text-wine">
+                  {brand}
+                </h3>
+                <span className="mt-2 flex items-center gap-2 text-sm text-primary">
+                  {t.result} ({group.length})
+                  <ArrowUpRight className="size-4 rtl:-scale-x-100" />
                 </span>
-              )}
-              <span
-                dir="auto"
-                className="wrap-anywhere text-center font-serif text-xl font-semibold lg:text-2xl"
-              >
-                {brand}
-              </span>
-              <ArrowUpRight className="size-4 shrink-0 rtl:-scale-x-100" />
+              </div>
+              <div className="flex w-2/5 shrink-0 justify-end -space-x-8 rtl:space-x-reverse">
+                {images.map((p) => (
+                  <div
+                    key={p.id}
+                    className="w-24 shrink-0 rotate-6 transition-transform group-hover:rotate-0 first:-rotate-6"
+                  >
+                    <Photo p={p} thumbnail />
+                  </div>
+                ))}
+              </div>
             </Link>
           );
         })}
       </div>
     </section>
-  ) : null;
+  );
 }
-function Assistance() {
-  const { settings, t } = useShop();
+export function Home() {
+  const { t, merch, items, settings } = useShop();
+  const { picks, bundles, latest, shelves, active, best, more } = merch;
   return (
-    <section id="help" className="wrap py-section">
-      <div className="grid overflow-hidden rounded-lg bg-secondary md:grid-cols-2">
-        <div className="relative min-h-44">
-          <Image
-            fill
-            src="/ritual.png"
-            alt=""
-            sizes="(max-width:768px) 100vw, 50vw"
-            className="object-cover"
+    <>
+      <Hero />
+      {!items ? (
+        <Retry />
+      ) : !items.length ? (
+        <p className="wrap py-10">{t.none}</p>
+      ) : null}
+      <ProductShelf
+        id="new"
+        title={t.latest}
+        products={latest}
+        href="/collections?sort=new"
+      />
+      <ProductShelf
+        title={t.best}
+        products={best}
+        href="/collections?bestSeller=true"
+      />
+      {!!bundles.length && (
+        <div className="bg-secondary">
+          <ProductShelf
+            title={t.offers}
+            products={bundles.slice(0, 5)}
+            href="/collections?category=bundle"
           />
         </div>
-        <div className="space-y-4 p-6 lg:p-12">
-          <h2>{t.advice}</h2>
-          <p className="max-w-md text-muted-foreground">{t.adviceText}</p>
-          <Button className="cta" asChild>
-            {settings.phone ? (
+      )}
+      {shelves.slice(0, 2).map(({ brand, products }) => (
+        <ProductShelf
+          key={brand}
+          title={brand}
+          products={products}
+          href={"/collections/" + brandSlug(brand)}
+        />
+      ))}
+      <Brands />
+      {shelves.slice(2).map(({ brand, products }) => (
+        <ProductShelf
+          key={brand}
+          title={brand}
+          products={products}
+          href={"/collections/" + brandSlug(brand)}
+        />
+      ))}
+      <ProductShelf
+        title={t.featured}
+        products={picks}
+        href="/collections?featured=true"
+      />
+      <ProductShelf title={t.more} products={more} href="/collections" />
+      {!!active.length && (
+        <section className="wrap section-block">
+          <h2>{t.concerns}</h2>
+          <div className="flex flex-wrap gap-3">
+            {active.map((c) => (
+              <Button asChild key={c} variant="outline">
+                <Link href={"/collections?concern=" + c}>{t[c]}</Link>
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
+      {settings.phone && (
+        <aside className="wrap py-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+            <strong>{t.advice}</strong>
+            <Button asChild variant="outline" className="h-11">
               <a href={"https://wa.me/" + settings.phone}>
                 <MessageCircle />
                 {t.ask}
               </a>
-            ) : (
-              <Link href="/contact">{t.contact}</Link>
-            )}
-          </Button>
-        </div>
-      </div>
-    </section>
-  );
-}
-export function Home() {
-  const { t, merch, items } = useShop();
-  const { picks, bundles, latest } = merch;
-  return (
-    <>
-      <Hero />
-      <TrustStrip />
-      {!items && <Retry />}
-      {picks.length > 0 && (
-        <section id="picks" className="wrap section-block">
-          <div className="flex items-center justify-between">
-            <h2>{t.featured}</h2>
-            <Link
-              href="/collections"
-              className="flex items-center gap-2 text-sm font-semibold text-primary"
-            >
-              {t.all}
-              <ArrowRight className="size-4 rtl:rotate-180" />
-            </Link>
+            </Button>
           </div>
-          <Grid products={picks} rail compact={picks.length === 2} />
-        </section>
+        </aside>
       )}
-      <ConcernGrid />
-      {!!bundles.length && (
-        <section className="bg-secondary" id="bundles">
-          <div className="wrap section-block">
-            <div className="eyebrow">{t.offers}</div>
-            <h2>{t.routine}</h2>
-            <Grid products={bundles} rail />
-          </div>
-        </section>
-      )}
-      <Brands />
-      {!!latest.length && (
-        <section id="new" className="wrap section-block">
-          <h2>{t.latest}</h2>
-          <Grid products={latest} rail />
-        </section>
-      )}
-      <Assistance />
     </>
   );
 }

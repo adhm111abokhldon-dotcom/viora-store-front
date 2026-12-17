@@ -11,7 +11,7 @@ Use Node 24 and npm ci. Copy .env.example to .env.local and run npm run dev. The
 
 ## Catalog and content
 
-Only GET /products/storefront and GET /products/storefront/:slug are used relative to the configured API base. Items are ordered newest first by Nest. Viora Picks prioritizes available items across brands. The newest dated items are reserved for New arrivals when enough remain for Picks. Brand collections come from product.brand. Configure reviewed concern and bundle slugs in lib/merchandising.ts. Unlisted bundles stay hidden and unmapped concerns offer guidance via WhatsApp when configured. No fee, reservation or return window is assumed.
+Only GET /products/storefront and GET /products/storefront/:slug are used relative to the configured API base. The server passes the language cookie as lang=en or lang=ar on both endpoints, including checkout verification. Default lists preserve Nest merchandising order. New arrivals sorts dated non-bundles by creation time. Featured, best seller, category, bundle and concern membership comes from the API. Brand shelves need three non-bundle products and at least two unseen products. Remaining items appear under More skincare. Filters operate on the current localized list. Bundles use the same cart and availability rules as any other product. No fee, reservation or return window is assumed.
 
 Review lib/copy.ts for all store copy, including the guest announcement, about, contact and shipping text. Catalog copy is displayed as supplied. The editorial portraits and textures in public were generated for this design. Product images come only from the catalog. Cloudinary images use Next optimization. Other HTTPS sources render directly.
 

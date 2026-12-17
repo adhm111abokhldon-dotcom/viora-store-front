@@ -31,9 +31,9 @@
   --shadow-lift: 0 8px 24px rgb(65 17 39 / 9%);
   --container-store: 94rem;
   --default-transition-duration: 180ms;
-  --text-campaign: clamp(2.4rem, 5.6vw, 5.6rem);
+  --text-campaign: clamp(1.55rem, 6vw, 3.5rem);
   --spacing-header: 5rem;
-  --spacing-section: clamp(1.75rem, 3vw, 3rem);
+  --spacing-section: clamp(1.25rem, 2vw, 1.875rem);
 
   --font-sans: "DM Sans Variable", "Noto Sans Arabic Variable", sans-serif;
   --font-serif: "Cormorant Garamond", "Noto Sans Arabic Variable", serif;
@@ -99,10 +99,10 @@
 }
 
 @utility section-block {
-  @apply space-y-6 py-section;
+  @apply space-y-4 py-section;
 }
 @utility rail {
-  @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible;
+  @apply flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 lg:grid lg:gap-5 lg:overflow-visible;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
@@ -122,30 +122,15 @@
   @apply text-campaign font-medium leading-none tracking-tighter text-wine rtl:leading-snug rtl:tracking-normal;
 }
 @utility portrait {
-  object-position: 89% center;
+  object-position: 55% 40%;
   @variant md {
-    object-position: 55% center;
+    object-position: 50% 38%;
   }
 }
 @utility purchase-bar {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
-@utility texture {
-  width: 505%;
-  @apply absolute top-1/2 max-w-none -translate-y-1/2;
-}
-@utility texture-one {
-  left: -0.5%;
-}
-@utility texture-two {
-  left: -101.5%;
-}
-@utility texture-three {
-  left: -202.5%;
-}
-@utility texture-four {
-  left: -303.5%;
-}
-@utility texture-five {
-  left: -404.5%;
+
+@utility shelf-item {
+  width: calc((100% - var(--spacing) * 3) / 2);
 }

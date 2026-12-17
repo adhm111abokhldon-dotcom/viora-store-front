@@ -14,6 +14,9 @@ import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { Cart } from "./cart";
+import { matches } from "@/lib/merchandising";
+import { productUrl, cents, usd } from "@/lib/catalog";
+import { Photo } from "./product";
 import { SearchBox } from "./catalog";
 export function Logo() {
   return (
@@ -27,17 +30,79 @@ export function Logo() {
   );
 }
 export function ShopLinks() {
-  const { t, merch, settings } = useShop();
+  const { t, merch } = useShop();
   return (
     <>
       <Link href="/collections">{t.collections}</Link>
-      {!!merch.picks.length && <Link href="/#picks">{t.featured}</Link>}
-      {!!merch.bundles.length && <Link href="/#bundles">{t.offers}</Link>}
-      {!!merch.brands.length && <Link href="/#brands">{t.brands}</Link>}
-      {(settings.phone || !!merch.active.length) && (
-        <Link href="/#concerns">{t.skin}</Link>
+      {!!merch.latest.length && (
+        <Link href="/collections?sort=new">{t.latest}</Link>
       )}
-      {!!merch.latest.length && <Link href="/#new">{t.latest}</Link>}
+      {!!merch.brands.length && <Link href="/#brands">{t.brands}</Link>}
+      {!!merch.bundles.length && (
+        <Link href="/collections?category=bundle">{t.offers}</Link>
+      )}
+    </>
+  );
+}
+function Discovery({ close }: { close: () => void }) {
+  const { items, merch, t } = useShop();
+  const [query, change] = useState("");
+  const searching = !!query.trim();
+  const results = searching
+    ? (items?.filter((p) => matches(p, query)) ?? [])
+    : merch.latest;
+  return (
+    <>
+      <SearchBox onQuery={change} />
+      {items ? (
+        <>
+          <div aria-live="polite" className="eyebrow">
+            {searching ? t.result + " (" + results.length + ")" : t.latest}
+          </div>
+          <div className="divide-y">
+            {results.slice(0, 5).map((p) => (
+              <Link
+                onClick={close}
+                href={productUrl(p)}
+                key={p.id}
+                className="flex items-center gap-3 py-2 hover:bg-secondary"
+              >
+                <span className="w-14 shrink-0">
+                  <Photo p={p} thumbnail />
+                </span>
+                <span className="min-w-0 grow">
+                  <span className="eyebrow block truncate">{p.brand}</span>
+                  <span className="line-clamp-2 text-sm font-medium wrap-anywhere">
+                    <bdi>{p.name}</bdi>
+                  </span>
+                  {!p.isAvailable && <span className="text-xs">{t.sold}</span>}
+                </span>
+                <bdi className="text-sm font-semibold">{usd(cents(p))}</bdi>
+              </Link>
+            ))}
+            {!results.length && (
+              <p className="text-sm">
+                {t.none} · {t.trySearch}
+              </p>
+            )}
+          </div>
+          <Button asChild className="h-11">
+            <Link
+              href={
+                searching
+                  ? "/search?q=" + encodeURIComponent(query)
+                  : "/collections"
+              }
+              onClick={close}
+            >
+              {searching ? t.results : t.collections}
+              <ArrowRight className="rtl:rotate-180" />
+            </Link>
+          </Button>
+        </>
+      ) : (
+        <p>{t.error}</p>
+      )}
     </>
   );
 }
@@ -70,7 +135,7 @@ export function Header() {
   const count = rows.reduce((a, l) => a + l.qty, 0);
   return (
     <>
-      <div className="flex min-h-9 items-center justify-center gap-3 bg-primary px-3 text-center text-xs font-medium text-primary-foreground">
+      <div className="flex min-h-8 items-center justify-center gap-3 bg-primary px-3 text-center text-xs font-medium text-primary-foreground">
         <Sparkles className="size-3.5" />
         {settings.phone ? t.announce : t.guest}
         <Sparkles className="size-3.5" />
@@ -89,29 +154,20 @@ export function Header() {
             </Button>
           </div>
           <Logo />
-          <nav className="hidden items-center gap-5 text-sm font-semibold xl:flex xl:gap-6 2xl:gap-8">
+          <nav className="hidden items-center gap-4 text-sm font-semibold lg:flex xl:gap-6 2xl:gap-8">
             {nav}
           </nav>
-          <div className="hidden lg:flex xl:hidden">
-            <nav className="flex items-center gap-4 text-sm font-medium">
-              <Link href="/collections">{t.collections}</Link>
-              <Link href="/about">{t.about}</Link>
-              <Button variant="ghost" onClick={() => toggle(true)}>
-                <Menu />
-                {t.menu}
-              </Button>
-            </nav>
-          </div>
           <div className="flex flex-1 items-center justify-end lg:flex-none lg:gap-2">
             <div className="hidden lg:block">{language}</div>
             <Button
               variant="ghost"
-              className="size-11"
+              className="size-11 xl:w-60 xl:justify-start xl:rounded-full xl:bg-muted xl:px-4! xl:text-muted-foreground"
               size="icon"
               aria-label={t.search}
               onClick={() => show(true)}
             >
               <Search className="size-5" />
+              <span className="hidden truncate xl:block">{t.find}</span>
             </Button>
             <Button
               variant="ghost"
@@ -135,7 +191,17 @@ export function Header() {
           aria-describedby={undefined}
         >
           <SheetTitle className="text-start">{t.menu}</SheetTitle>
-          <SearchBox />
+          <Button
+            variant="outline"
+            className="h-11"
+            onClick={() => {
+              toggle(false);
+              show(true);
+            }}
+          >
+            <Search />
+            {t.search}
+          </Button>
           <nav
             onClick={() => toggle(false)}
             className="grid divide-y text-base font-medium [&_a]:py-4"
@@ -168,15 +234,7 @@ export function Header() {
           className="max-h-9/10 overflow-auto"
         >
           <DialogTitle className="text-start">{t.search}</DialogTitle>
-          <SearchBox />
-          <Link
-            href="/collections"
-            onClick={() => show(false)}
-            className="flex items-center gap-2 text-sm font-semibold text-primary"
-          >
-            {t.collections}
-            <ArrowRight className="size-4 rtl:rotate-180" />
-          </Link>
+          <Discovery close={() => show(false)} />
         </DialogContent>
       </Dialog>
     </>

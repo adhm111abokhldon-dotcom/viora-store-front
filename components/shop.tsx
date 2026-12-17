@@ -102,7 +102,6 @@ export function useShopState(
         !p ||
         !q?.isAvailable ||
         cents(q) !== cents(p) ||
-        q.name !== p.name ||
         q.slug !== p.slug
       );
     });

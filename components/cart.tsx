@@ -104,7 +104,7 @@ export function Cart({
               className="w-18 shrink-0 sm:w-24"
               onClick={() => open(false)}
             >
-              <Photo p={p} />
+              <Photo p={p} thumbnail/>
             </Link>
           )}
           <div className="min-w-0 grow space-y-2">

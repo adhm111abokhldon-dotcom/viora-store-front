@@ -21,7 +21,7 @@ async function info({ params }: Props) {
   const lang = (await cookies()).get("language")?.value === "ar" ? "ar" : "en";
   const product =
     route === "products"
-      ? await detail(slug).catch(() => undefined)
+      ? await detail(lang, slug).catch(() => undefined)
       : undefined;
   if (product === null) notFound();
   return { lang, route, slug, product } as const;
@@ -29,15 +29,26 @@ async function info({ params }: Props) {
 export async function generateMetadata(props: Props) {
   const { lang, product, route, slug } = await info(props);
   const t = copy[lang];
+  if (product) {
+    const title = product.seoTitle || product.name;
+    const description =
+      product.seoDescription ||
+      product.shortDescription?.trim() ||
+      product.description?.trim() ||
+      null;
+    return {
+      title,
+      description,
+      openGraph: { title, description, images: product.images.slice(0, 1) },
+    };
+  }
   const title =
-    (product?.name ??
-      (route === "home" ? t.label : (slug?.replaceAll("-", " ") ?? t[route]))) +
+    (route === "home" ? t.label : (slug?.replaceAll("-", " ") ?? t[route])) +
     " | Viora";
   return {
     title,
-    description:
-      product?.shortDescription || product?.description || t.aboutText,
-    openGraph: { title, images: product?.images.slice(0, 1) ?? [] },
+    description: t.aboutText,
+    openGraph: { title, images: [] },
   };
 }
 export default async function Page(props: Props) {
@@ -53,7 +64,7 @@ async function Content({ data }: { data: Awaited<ReturnType<typeof info>> }) {
   return renderStore(data);
 }
 async function renderStore(data: Awaited<ReturnType<typeof info>>) {
-  const items = await list().catch(() => null);
+  const items = await list(data.lang).catch(() => null);
   if (
     items &&
     data.route === "collections" &&
