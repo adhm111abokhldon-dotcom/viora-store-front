@@ -1,8 +1,9 @@
-﻿import "server-only";
+import "server-only";
 import { cache } from "react";
 import { Product, cents } from "./catalog";
 const base =
-  process.env.VIORA_API_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:4000/api";
+  process.env.VIORA_API_URL?.replace(/\/$/, "") ??
+  "https://viora-store-backend.onrender.com/api";
 function parse(p: Product): Product {
   if (
     !p.slug ||
@@ -52,7 +53,7 @@ async function request(slug?: string) {
     base +
       "/products/storefront" +
       (slug ? "/" + encodeURIComponent(slug) : ""),
-    { cache: "no-store", signal: AbortSignal.timeout(8000) },
+    { cache: "no-store", signal: AbortSignal.timeout(60000) },
   );
   if (slug && res.status === 404) return null;
   if (!res.ok) throw Error("Catalog unavailable");

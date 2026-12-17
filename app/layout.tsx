@@ -4,7 +4,8 @@ import { cookies } from "next/headers";
 import { Toaster } from "@/components/ui/sonner";
 export const metadata: Metadata = {
   title: "Viora",
-  description: "Viora skincare in Lebanon. Explore products by brand and order as a guest through WhatsApp.",
+  description:
+    "Viora skincare in Lebanon. Explore products by brand and order as a guest through WhatsApp.",
 };
 export default async function Layout({
   children,

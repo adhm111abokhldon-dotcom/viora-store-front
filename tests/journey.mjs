@@ -112,9 +112,12 @@ try {
     await page.locator("[data-slot=card]").first().waitFor();
     assert.equal(await page.locator("[data-slot=card]").count(), 13);
     await fits();
+    if (width < 1024) await click("Filters & sorting");
     await page.getByRole("combobox", { name: "Availability" }).click();
     await page.getByRole("option", { name: "In stock", exact: true }).click();
     await page.waitForURL("**/*stock=in*");
+    if (width < 1024)
+      await page.getByRole("button", { name: /Show results/ }).click();
     await page.fill("input[name=q]", "Cleanser 15");
     await page.press("input[name=q]", "Enter");
     await page.waitForURL("**/*q=Cleanser+15*");
@@ -134,7 +137,7 @@ try {
       await page.getByRole("button", { name: "Out of stock" }).isDisabled(),
     );
     await page.goto(origin);
-    if (width < 600) await click("Menu");
+    if (width < 1024) await click("Menu");
     await click("العربية");
     await page.locator("html[dir=rtl]").waitFor();
     await fits();

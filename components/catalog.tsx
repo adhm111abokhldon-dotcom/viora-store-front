@@ -1,8 +1,17 @@
 "use client";
 import { useSearchParams, usePathname } from "next/navigation";
-import { Search } from "lucide-react";
+import { useState } from "react";
+import { inGroup, concerns } from "@/lib/merchandising";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+  SheetClose,
+} from "./ui/sheet";
+import { Search, SlidersHorizontal, SearchX } from "lucide-react";
 import Link from "next/link";
-import { brandSlug, cents } from "@/lib/catalog";
+import { cents } from "@/lib/catalog";
 import { useShop } from "./shop";
 import { Grid } from "./product";
 import {
@@ -26,7 +35,7 @@ export function SearchBox({
     <form
       action="/search"
       role="search"
-      className="flex items-center rounded-full border bg-background px-2"
+      className="flex items-center rounded-md border bg-background px-2 focus-within:ring-2 focus-within:ring-ring"
       onSubmit={
         run
           ? (e) => {
@@ -52,10 +61,10 @@ export function SearchBox({
 export function Catalog({ brand }: { brand?: string }) {
   const params = useSearchParams(),
     path = usePathname();
-  const { items, t, lang } = useShop();
-  const brands = Array.from(
-    new Set(items?.map((p) => p.brand).filter((x): x is string => !!x)),
-  ).sort();
+  const { items, t, lang, merch } = useShop();
+  const [open, toggle] = useState(false);
+  const concern = concerns.find((c) => params.get("concern") === c);
+  const brands = merch.brands;
   function set(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (!value || (key !== "q" && value === "all")) next.delete(key);
@@ -68,6 +77,7 @@ export function Catalog({ brand }: { brand?: string }) {
     selected = brand || params.get("brand");
   const results = (items || []).filter(
     (p) =>
+      (!concern || inGroup(p, concern)) &&
       (!selected || p.brand === selected) &&
       (!stock || p.isAvailable === (stock === "in")) &&
       [p.name, p.brand, p.shortDescription]
@@ -75,6 +85,8 @@ export function Catalog({ brand }: { brand?: string }) {
         .toLowerCase()
         .includes(q.trim().toLowerCase()),
   );
+  if (!order)
+    results.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   if (order === "low" || order === "high")
     results.sort((a, b) => (cents(a) - cents(b)) * (order === "low" ? 1 : -1));
   function filter(key: string, label: string, options: string[][]) {
@@ -100,42 +112,69 @@ export function Catalog({ brand }: { brand?: string }) {
       </Select>
     );
   }
+  const controls = (
+    <>
+      {" "}
+      {brand ? (
+        <Link href="/collections" className="self-center underline">
+          {t.any}
+        </Link>
+      ) : (
+        filter("brand", t.brand, [["all", t.any], ...brands.map((b) => [b, b])])
+      )}
+      {filter("stock", t.availability, [
+        ["all", t.both],
+        ["in", t.available],
+        ["out", t.sold],
+      ])}
+      {filter("sort", t.sort, [
+        ["all", t.new],
+        ["low", t.low],
+        ["high", t.high],
+      ])}
+    </>
+  );
+  const clear = () => window.history.pushState(null, "", path);
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <div className="col-span-2">
+    <section className="space-y-5">
+      <div className="flex flex-col gap-3 border-y py-4 lg:flex-row lg:items-center">
+        <div className="min-w-0 grow">
           <SearchBox key={q} initial={q} run={(v) => set("q", v)} />
         </div>
-        {brand ? (
-          <Link href="/collections" className="self-center underline">
-            {t.any}
-          </Link>
-        ) : (
-          filter("brand", t.brand, [
-            ["all", t.any],
-            ...brands.map((b) => [b, b]),
-          ])
-        )}
-        {filter("stock", t.availability, [
-          ["all", t.both],
-          ["in", t.available],
-          ["out", t.sold],
-        ])}
-        {filter("sort", t.sort, [
-          ["all", t.new],
-          ["low", t.low],
-          ["high", t.high],
-        ])}
+        <div className="hidden gap-3 lg:grid lg:grid-cols-3">{controls}</div>
+        <Sheet open={open} onOpenChange={toggle}>
+          <SheetTrigger asChild>
+            <Button variant="outline" className="h-11 lg:hidden">
+              <SlidersHorizontal />
+              {t.filter}
+            </Button>
+          </SheetTrigger>
+          <SheetContent
+            closeLabel={t.close}
+            side="bottom"
+            aria-describedby={undefined}
+            className="mx-auto max-h-9/10 max-w-xl gap-5 overflow-auto rounded-t-xl p-6"
+          >
+            <SheetTitle className="text-start">{t.filter}</SheetTitle>
+            {controls}
+            <Button variant="link" onClick={clear}>
+              {t.clear}
+            </Button>
+            <SheetClose asChild>
+              <Button className="cta">
+                {t.show} ({results.length})
+              </Button>
+            </SheetClose>
+          </SheetContent>
+        </Sheet>
       </div>
-      <div className="flex items-center justify-between text-sm">
-        <span aria-live="polite">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span aria-live="polite" className="font-medium">
+          {concern && t[concern] + " � "}
           {t.result} ({results.length})
         </span>
         {params.size > 0 && (
-          <Button
-            variant="link"
-            onClick={() => window.history.pushState(null, "", path)}
-          >
+          <Button variant="link" onClick={clear}>
             {t.clear}
           </Button>
         )}
@@ -143,26 +182,15 @@ export function Catalog({ brand }: { brand?: string }) {
       {results.length ? (
         <Grid products={results} />
       ) : (
-        <p className="py-10 text-center">{t.none}</p>
-      )}
-    </div>
-  );
-}
-export function Brands() {
-  const { items, t } = useShop();
-  const brands = Array.from(
-    new Set(items?.map((p) => p.brand).filter((x): x is string => !!x)),
-  ).sort();
-  return brands.length ? (
-    <section id="brands" className="wrap space-y-7 py-14">
-      <h2>{t.brands}</h2>
-      <div className="flex flex-wrap gap-3">
-        {brands.map((b) => (
-          <Button key={b} variant="outline" className="rounded-full" asChild>
-            <Link href={"/collections/" + brandSlug(b)}>{b}</Link>
+        <div className="space-y-4 bg-muted px-4 py-14 text-center">
+          <SearchX className="mx-auto size-8" />
+          <h2>{t.none}</h2>
+          <p>{t.trySearch}</p>
+          <Button asChild>
+            <Link href="/collections">{t.collections}</Link>
           </Button>
-        ))}
-      </div>
+        </div>
+      )}
     </section>
-  ) : null;
+  );
 }

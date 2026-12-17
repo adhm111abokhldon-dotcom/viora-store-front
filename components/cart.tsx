@@ -1,6 +1,12 @@
 "use client";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import {
+  MessageCircle,
+  ShoppingBag,
+  Truck,
+  Trash2,
+  MapPin,
+} from "lucide-react";
 import { useState, FormEvent } from "react";
 import { productUrl, cents, usd } from "@/lib/catalog";
 import { useShop } from "./shop";
@@ -41,7 +47,11 @@ export function Cart({
   if (!rows.length)
     return (
       <div className="space-y-6 py-12 text-center">
-        <p>{t.empty}</p>
+        <ShoppingBag
+          className="mx-auto size-12 text-primary"
+          strokeWidth={1.25}
+        />
+        <h2>{t.empty}</h2>
         <Button asChild onClick={() => open(false)}>
           <Link href="/collections">{t.shop}</Link>
         </Button>
@@ -91,7 +101,7 @@ export function Cart({
           {p && (
             <Link
               href={productUrl(p)}
-              className="w-16 shrink-0 sm:w-20"
+              className="w-18 shrink-0 sm:w-24"
               onClick={() => open(false)}
             >
               <Photo p={p} />
@@ -99,11 +109,27 @@ export function Cart({
           )}
           <div className="min-w-0 grow space-y-2">
             <div className="flex justify-between gap-2">
-              <span className="wrap-anywhere">{p?.name ?? slug}</span>
-              {p && <bdi>{usd(cents(p) * qty)}</bdi>}
+              <div className="min-w-0 wrap-anywhere font-medium">
+                {p?.brand && <div className="eyebrow mb-1">{p.brand}</div>}
+                {p ? (
+                  <Link href={productUrl(p)} onClick={() => open(false)}>
+                    <bdi>{p.name}</bdi>
+                  </Link>
+                ) : (
+                  slug
+                )}
+              </div>
+              {p && (
+                <bdi className="font-semibold tabular-nums">
+                  {usd(cents(p) * qty)}
+                </bdi>
+              )}
             </div>
             {p && (
-              <p className="text-sm">
+              <p
+                dir="ltr"
+                className="text-sm text-muted-foreground rtl:text-right"
+              >
                 {qty} × {price !== cents(p) && <del>{usd(price)}</del>}{" "}
                 <bdi>{usd(cents(p))}</bdi>
               </p>
@@ -118,9 +144,10 @@ export function Cart({
               {(!checkout || !p?.isAvailable) && (
                 <Button
                   variant="link"
-                  className="px-0"
+                  className="h-11 px-0! text-muted-foreground"
                   onClick={() => update(id, 0)}
                 >
+                  <Trash2 />
                   {t.remove}
                 </Button>
               )}
@@ -128,11 +155,14 @@ export function Cart({
           </div>
         </div>
       ))}
-      <div className="flex justify-between font-semibold">
+      <div className="flex justify-between text-lg font-semibold text-wine">
         <span>{t.subtotal}</span>
         <bdi>USD {usd(total)}</bdi>
       </div>
-      <p className="text-sm">{t.fee}</p>
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Truck className="size-4 shrink-0" />
+        {t.fee}
+      </p>
       {blocked && (
         <p role="alert" className="text-destructive">
           {t.blocked}
@@ -147,7 +177,7 @@ export function Cart({
         <Button
           variant="outline"
           asChild
-          className="w-full"
+          className="h-11 w-full"
           onClick={() => open(false)}
         >
           <Link href="/cart">{t.view}</Link>
@@ -157,13 +187,17 @@ export function Cart({
   );
   if (!checkout) return summary;
   return (
-    <div className="grid items-start gap-10 md:grid-cols-2">
-      <Card className="gap-5 p-6 shadow-none md:col-start-2 md:row-start-1">
-        <h2>{t.summary}</h2>
+    <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-16">
+      <Card className="min-w-0 gap-5 rounded-md border-0 bg-secondary p-4 shadow-none lg:p-7 md:col-start-2 md:row-start-1">
+        <h2 className="text-xl">{t.summary}</h2>
         <Separator />
         {summary}
       </Card>
-      <form className="space-y-5" onSubmit={submit}>
+      <form className="min-w-0 space-y-5" onSubmit={submit}>
+        <h2 className="flex items-center gap-2 text-xl">
+          <MapPin className="size-5" />
+          {t.details}
+        </h2>
         {fields.map((k) => (
           <Field key={k}>
             <FieldLabel htmlFor={k}>{t[k]}</FieldLabel>
@@ -173,7 +207,7 @@ export function Cart({
               <Input
                 id={k}
                 name={k}
-                className="h-12"
+                className="h-12 shadow-none"
                 type={k === "phone" ? "tel" : "text"}
                 autoComplete={
                   {
@@ -189,7 +223,9 @@ export function Cart({
             )}
           </Field>
         ))}
-        <p className="text-sm text-muted-foreground">{t.notice}</p>
+        <p className="rounded-md bg-muted p-4 text-sm leading-relaxed text-muted-foreground">
+          {t.timing} {t.notice}
+        </p>
         {(invalid || warning || !settings.phone) && (
           <p role="alert" className="text-destructive">
             {invalid ? t.invalid : warning || t.offline}

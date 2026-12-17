@@ -1,5 +1,7 @@
 "use client";
 import { createContext, useContext, useState, useEffect } from "react";
+import { merchandise } from "@/lib/merchandising";
+import { useMemo } from "react";
 import { toast } from "sonner";
 import { Product, Settings, cents } from "@/lib/catalog";
 import { Lang, copy } from "@/lib/copy";
@@ -118,7 +120,9 @@ export function useShopState(
     );
     return true;
   }
+  const merch = useMemo(() => merchandise(items ?? []), [items]);
   return {
+    merch,
     items,
     settings,
     lang,
