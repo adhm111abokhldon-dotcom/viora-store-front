@@ -1,6 +1,8 @@
 "use client";
 import { useSearchParams, usePathname } from "next/navigation";
-import { useState } from "react";
+import { paginate } from "@/lib/pagination";
+import { Pages } from "./pages";
+import { useRef, useEffect, useState } from "react";
 import { newest, matches } from "@/lib/merchandising";
 import {
   Sheet,
@@ -9,9 +11,9 @@ import {
   SheetTrigger,
   SheetClose,
 } from "./ui/sheet";
-import { Search, SlidersHorizontal, SearchX } from "lucide-react";
+import { Search, SlidersHorizontal, SearchX, X } from "lucide-react";
 import Link from "next/link";
-import { cents, categories, concerns } from "@/lib/catalog";
+import { cents, categories, concerns, brandSlug } from "@/lib/catalog";
 import { useShop } from "./shop";
 import { Grid } from "./product";
 import {
@@ -69,7 +71,8 @@ export function Catalog({ brand }: { brand?: string }) {
   const concern = concerns.find((c) => params.get("concern") === c);
   const brands = merch.brands;
   function set(key: string, value: string) {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(location.search);
+    next.delete("page");
     if (key === "category") next.delete("group");
     if (!value || (key !== "q" && value === "all")) next.delete(key);
     else next.set(key, value);
@@ -90,13 +93,38 @@ export function Catalog({ brand }: { brand?: string }) {
       (!featured || p.isFeatured) &&
       (!best || p.isBestSeller) &&
       (!concern || p.skinConcerns.includes(concern)) &&
-      (!selected || p.brand === selected) &&
+      (!selected || (p.brand && brandSlug(p.brand) === brandSlug(selected))) &&
       (!stock || p.isAvailable === (stock === "in")) &&
       matches(p, q),
   );
   if (order === "new") results.sort(newest);
   if (order === "low" || order === "high")
     results.sort((a, b) => (cents(a) - cents(b)) * (order === "low" ? 1 : -1));
+  const slice = paginate(results, params.get("page"));
+  const heading = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const next = new URLSearchParams(params);
+    if (!next.has("page") || next.get("page") === String(slice.page)) return;
+    if (slice.page === 1) next.delete("page");
+    else next.set("page", String(slice.page));
+    window.history.replaceState(null, "", path + (next.size ? "?" + next : ""));
+  }, [params, path, slice.page]);
+  function go(page: number) {
+    if (page === slice.page) return;
+    set("page", page === 1 ? "" : String(page));
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "start" });
+  }
+  const chips = [
+    ["q", q],
+    ["brand", brand ? "" : selected],
+    ["category", category && t[category]],
+    ["concern", concern && t[concern]],
+    ["stock", stock && (stock === "in" ? t.available : t.sold)],
+    ["featured", featured && t.featured],
+    ["bestSeller", best && t.best],
+  ].filter((pair): pair is [string, string] => !!pair[1]);
+  const count = chips.filter(([k]) => k !== "q").length;
   function filter(key: string, label: string, options: string[][]) {
     return (
       <Select
@@ -110,7 +138,7 @@ export function Catalog({ brand }: { brand?: string }) {
       >
         <SelectTrigger
           aria-label={label}
-          className="w-full data-[size=default]:h-11"
+          className="w-full min-w-0 data-[size=default]:h-11"
         >
           <SelectValue />
         </SelectTrigger>
@@ -133,13 +161,12 @@ export function Catalog({ brand }: { brand?: string }) {
   const controls = (
     <>
       {" "}
-      {brand ? (
-        <Link href="/collections" className="self-center underline">
-          {t.any}
-        </Link>
-      ) : (
-        filter("brand", t.brand, [["all", t.any], ...brands.map((b) => [b, b])])
-      )}
+      {brand
+        ? null
+        : filter("brand", t.brand, [
+            ["all", t.any],
+            ...brands.map((b) => [b, b]),
+          ])}
       {!!merch.types.length &&
         filter("category", t.category, [
           ["all", t.allCategories],
@@ -172,6 +199,7 @@ export function Catalog({ brand }: { brand?: string }) {
             <Button variant="outline" className="h-11 lg:hidden">
               <SlidersHorizontal />
               {t.filters}
+              {count > 0 && " (" + count + ")"}
             </Button>
           </SheetTrigger>
           <SheetContent
@@ -194,29 +222,49 @@ export function Catalog({ brand }: { brand?: string }) {
         </Sheet>
         <div className="min-w-0 lg:col-span-2">{sort}</div>
       </div>
-      {(!brand || params.size > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span aria-live="polite" className="font-medium">
-            {category && t[category] + " · "}
-            {featured && t.featured + " · "}
-            {best && t.best + " · "}
-            {concern && t[concern] + " · "}
-            {t.result} ({results.length})
-          </span>
-          {params.size > 0 && (
-            <Button variant="link" onClick={clear}>
-              {t.clear}
-            </Button>
-          )}
-        </div>
-      )}
+      <div
+        ref={heading}
+        tabIndex={-1}
+        className="flex flex-wrap items-center gap-2 text-sm focus:outline-none"
+      >
+        <span role="status" className="me-auto font-semibold">
+          {t.result} ({slice.total})
+          {slice.totalPages > 1 &&
+            " · " + t.page + " " + slice.page + "/" + slice.totalPages}
+        </span>
+        {chips.map(([key, label]) => (
+          <Button
+            key={key}
+            variant="secondary"
+            className="h-11 max-w-full rounded-full"
+            aria-label={t.remove + " " + label}
+            onClick={() => set(key, "")}
+          >
+            <bdi className="truncate">{label}</bdi>
+            <X />
+          </Button>
+        ))}
+        {(chips.length > 1 || order) && (
+          <Button variant="link" className="h-11" onClick={clear}>
+            {t.clearAll}
+          </Button>
+        )}
+      </div>
       {results.length ? (
-        <Grid products={results} />
+        <>
+          <Grid products={slice.items} />
+          <Pages page={slice.page} totalPages={slice.totalPages} go={go} />
+        </>
       ) : (
         <div className="space-y-4 bg-muted px-4 py-14 text-center">
           <SearchX className="mx-auto size-8" />
           <h2>{t.none}</h2>
           <p>{t.trySearch}</p>
+          {chips.length > 0 && (
+            <Button className="me-2" variant="outline" onClick={clear}>
+              {t.clear}
+            </Button>
+          )}
           <Button asChild>
             <Link href="/collections">{t.collections}</Link>
           </Button>

@@ -62,7 +62,7 @@ export function Photo({
               ? "96px"
               : large
                 ? "(max-width: 768px) 100vw, 55vw"
-                : "(max-width: 768px) 50vw, 25vw"
+                : "(max-width: 640px) 50vw, (max-width: 1023px) 225px, (min-width: 1280px) 20vw, 25vw"
           }
           className="object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
           onError={() => fail(src)}
@@ -70,7 +70,7 @@ export function Photo({
       ) : (
         <span className="flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
           <ImageOff className="size-5" />
-          {large && t.photo}
+          {(large || card) && t.photo}
         </span>
       )}
     </span>
@@ -94,7 +94,7 @@ export function Quantity({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-10"
+        className="size-11"
         aria-label={t.minus}
         disabled={value <= 1}
         onClick={() => change(value - 1)}
@@ -106,7 +106,7 @@ export function Quantity({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-10"
+        className="size-11"
         aria-label={t.plus}
         onClick={() => change(value + 1)}
       >
@@ -267,7 +267,7 @@ export function ProductShelf({
             <div className="flex gap-1 lg:hidden">
               <Button
                 variant="outline"
-                className="size-10"
+                className="size-11"
                 size="icon"
                 aria-label={t.previous}
                 onClick={() => slide(-1)}
@@ -276,7 +276,7 @@ export function ProductShelf({
               </Button>
               <Button
                 variant="outline"
-                className="size-10"
+                className="size-11"
                 size="icon"
                 aria-label={t.next}
                 onClick={() => slide(1)}
@@ -344,15 +344,31 @@ export function Grid({
           </div>
           <Link
             className="grow space-y-1 pt-1 hover:underline"
+            title={p.name}
             href={productUrl(p)}
           >
-            {p.brand && <div className="eyebrow truncate">{p.brand}</div>}
-            <h3 className="line-clamp-2 text-sm font-medium wrap-anywhere lg:text-base">
+            <div className="flex min-h-5 items-center justify-between gap-1">
+              <span className="eyebrow truncate">{p.brand}</span>
+              {p.size &&
+                !p.name
+                  .toLowerCase()
+                  .replaceAll(" ", "")
+                  .includes(
+                    (String(p.size) + (p.sizeUnit ?? "")).toLowerCase(),
+                  ) && (
+                  <bdi className="shrink-0 text-xs text-muted-foreground">
+                    {p.size} {p.sizeUnit}
+                  </bdi>
+                )}
+            </div>
+            <h3 className="line-clamp-2 min-h-11 text-sm font-medium leading-5.5 wrap-anywhere lg:text-base lg:leading-5.5">
               <bdi>{p.name}</bdi>
             </h3>
           </Link>
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <bdi className="font-bold tabular-nums">{usd(cents(p))}</bdi>
+            <bdi className="font-bold text-wine tabular-nums">
+              {usd(cents(p))}
+            </bdi>
             <Status p={p} />
           </div>
           <div className="flex">
@@ -364,7 +380,26 @@ export function Grid({
   );
 }
 export function Detail({ p }: { p: Product }) {
-  const { t, items, settings } = useShop();
+  const { t, items, settings, lang } = useShop();
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => {
+      const point = e.touches[0];
+      touch.current =
+        e.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      if (!touch.current || p.images.length < 2) return;
+      const point = e.changedTouches[0],
+        dx = point.clientX - touch.current.x,
+        dy = point.clientY - touch.current.y;
+      touch.current = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        const step = (dx < 0 ? 1 : -1) * (lang === "ar" ? -1 : 1);
+        select((i) => (i + step + p.images.length) % p.images.length);
+      }
+    },
+  };
   const [index, select] = useState(0);
   const [n, set] = useState(1);
   const related = relatedProducts(items ?? [], p);
@@ -374,6 +409,7 @@ export function Detail({ p }: { p: Product }) {
         <div className="relative mx-auto w-full min-w-0 max-w-lg lg:sticky lg:top-26">
           <Dialog>
             <DialogTrigger
+              {...swipe}
               disabled={!p.images.length}
               aria-label={t.zoom}
               className="relative block w-full enabled:cursor-zoom-in"
@@ -388,8 +424,33 @@ export function Detail({ p }: { p: Product }) {
               className="max-h-9/10 overflow-auto sm:max-w-2xl"
               aria-describedby={undefined}
             >
-              <DialogTitle>{p.name}</DialogTitle>
-              <Photo p={p} index={index} large />
+              <DialogTitle className="pe-6 text-start wrap-anywhere">
+                {p.name}
+              </DialogTitle>
+              <div {...swipe}>
+                <Photo p={p} index={index} large />
+              </div>
+              {p.images.length > 1 && (
+                <div className="flex items-center justify-center gap-4">
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      select((index + p.images.length - 1) % p.images.length)
+                    }
+                  >
+                    {t.previous}
+                  </Button>
+                  <bdi aria-live="polite">
+                    {index + 1}/{p.images.length}
+                  </bdi>
+                  <Button
+                    variant="outline"
+                    onClick={() => select((index + 1) % p.images.length)}
+                  >
+                    {t.next}
+                  </Button>
+                </div>
+              )}
             </DialogContent>
           </Dialog>
           {p.images.length > 1 && (
@@ -422,7 +483,7 @@ export function Detail({ p }: { p: Product }) {
                   className="w-16 shrink-0 rounded-lg border aria-pressed:border-primary"
                   onClick={() => select(i)}
                 >
-                  <Photo p={p} index={i} />
+                  <Photo p={p} index={i} thumbnail />
                 </button>
               ))}
             </div>
@@ -451,15 +512,20 @@ export function Detail({ p }: { p: Product }) {
             )}
             <Status p={p} />
           </div>
+          <div className="purchase-bar fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t bg-background px-4 pt-4 shadow-lift md:static md:border-0 md:p-0 md:shadow-none">
+            <Quantity value={n} change={set} />
+            <Buy p={p} n={n} />
+          </div>
+          {!p.isAvailable && (
+            <Button asChild variant="outline">
+              <Link href="/collections?stock=in">{t.shop}</Link>
+            </Button>
+          )}{" "}
           {p.shortDescription && (
             <p className="leading-relaxed text-muted-foreground">
               <bdi>{p.shortDescription}</bdi>
             </p>
           )}
-          <div className="purchase-bar fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t bg-background px-4 pt-4 shadow-lift md:static md:border-0 md:p-0 md:shadow-none">
-            <Quantity value={n} change={set} />
-            <Buy p={p} n={n} />
-          </div>
           <div className="space-y-3 rounded-md bg-secondary p-4 text-sm">
             <div className="flex items-center gap-3">
               <Truck className="size-5 shrink-0" />
@@ -484,7 +550,7 @@ export function Detail({ p }: { p: Product }) {
             <div className="flex flex-wrap gap-2">
               {p.category && (
                 <Link
-                  className="text-sm text-primary underline"
+                  className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 text-sm text-primary hover:bg-accent"
                   href={"/collections?category=" + p.category}
                 >
                   {t[p.category]}
@@ -493,7 +559,7 @@ export function Detail({ p }: { p: Product }) {
               {p.skinConcerns.map((c) => (
                 <Link
                   key={c}
-                  className="text-sm text-primary underline"
+                  className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 text-sm text-primary hover:bg-accent"
                   href={"/collections?concern=" + c}
                 >
                   {t[c]}

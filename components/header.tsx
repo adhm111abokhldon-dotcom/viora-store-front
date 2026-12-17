@@ -75,7 +75,9 @@ function Discovery({ close }: { close: () => void }) {
                   <span className="line-clamp-2 text-sm font-medium wrap-anywhere">
                     <bdi>{p.name}</bdi>
                   </span>
-                  {!p.isAvailable && <span className="text-xs">{t.sold}</span>}
+                  <span className="text-xs text-muted-foreground">
+                    {p.isAvailable ? t.available : t.sold}
+                  </span>
                 </span>
                 <bdi className="text-sm font-semibold">{usd(cents(p))}</bdi>
               </Link>
@@ -101,13 +103,16 @@ function Discovery({ close }: { close: () => void }) {
           </Button>
         </>
       ) : (
-        <p>{t.error}</p>
+        <>
+          <p role="alert">{t.error}</p>
+          <Button onClick={() => location.reload()}>{t.retry}</Button>
+        </>
       )}
     </>
   );
 }
 export function Header() {
-  const { t, lang, settings, rows, drawer, open } = useShop();
+  const { t, lang, merch, settings, rows, drawer, open } = useShop();
   const [menu, toggle] = useState(false),
     [search, show] = useState(false);
   const language = (
@@ -210,6 +215,18 @@ export function Header() {
             <Link href="/contact">{t.contact}</Link>
             <Link href="/shipping">{t.shipping}</Link>
           </nav>
+          {!!merch.types.length && (
+            <nav className="space-y-2" onClick={() => toggle(false)}>
+              <strong>{t.categories}</strong>
+              <div className="flex flex-wrap gap-2">
+                {merch.types.map((c) => (
+                  <Button key={c} asChild variant="secondary" className="h-11">
+                    <Link href={"/collections?category=" + c}>{t[c]}</Link>
+                  </Button>
+                ))}
+              </div>
+            </nav>
+          )}
           {language}
         </SheetContent>
       </Sheet>
@@ -231,7 +248,7 @@ export function Header() {
         <DialogContent
           closeLabel={t.close}
           aria-describedby={undefined}
-          className="max-h-9/10 overflow-auto"
+          className="max-h-9/10 overflow-auto sm:max-w-xl"
         >
           <DialogTitle className="text-start">{t.search}</DialogTitle>
           <Discovery close={() => show(false)} />

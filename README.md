@@ -22,3 +22,7 @@ Run npm run lint, npm run typecheck, npm run build and npm run test:journey in o
 For a live smoke test, start the production build locally on 127.0.0.1 port 3109 with the Render catalog and WhatsApp configured. Run node tests/live.mjs. It requires an available product with an image, checks both languages at five viewport widths and intercepts the handoff in Chrome.
 
 Before launch verify the populated public catalog, product photos, business number, social links and bilingual policies. Opening WhatsApp leaves the cart intact. Delivery fields never enter cart storage.
+
+## Pagination
+
+The public endpoint returns an array and rejects page and limit. The interim client adapter in lib/pagination.ts slices 12 results after filtering and sorting. The server still sends the entire catalog to each page. For larger catalogs, support optional page and limit on GET /products/storefront, returning {items,page,limit,total,totalPages} only when pagination is requested. Apply q, stock and sort before slicing, in addition to existing filters. Preserve the array for unpaged requests including verification. Moving shelves, suggestions and cart lookups off the full list will also be necessary to reduce transfer size.

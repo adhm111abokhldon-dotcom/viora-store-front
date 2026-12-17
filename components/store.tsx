@@ -73,7 +73,17 @@ export default function Store({
                   <>
                     <BreadcrumbItem>
                       <BreadcrumbLink asChild>
-                        <Link href="/collections">{t.collections}</Link>
+                        <Link
+                          href={
+                            product?.brand
+                              ? "/collections/" + brandSlug(product.brand)
+                              : brand
+                                ? "/#brands"
+                                : "/collections"
+                          }
+                        >
+                          {product?.brand || (brand ? t.brands : t.collections)}
+                        </Link>
                       </BreadcrumbLink>
                     </BreadcrumbItem>
                     <BreadcrumbSeparator />
@@ -90,9 +100,9 @@ export default function Store({
                   <h1 className="wrap-anywhere">
                     <bdi>{brand}</bdi>
                   </h1>
-                  <span className="text-sm">
-                    {t.result} ({shop.merch.groups.get(brand)?.length})
-                  </span>
+                  <Link href="/collections" className="text-sm underline">
+                    {t.any}
+                  </Link>
                 </div>
               ) : (
                 <h1>{title}</h1>

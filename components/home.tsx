@@ -59,7 +59,7 @@ function Brands() {
   return (
     <section id="brands" className="wrap section-block">
       <h2>{t.featuredBrands}</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {merch.brands.map((brand) => {
           const group = merch.groups.get(brand)!;
           const images = group.filter((p) => p.images.length).slice(0, 2);
@@ -67,10 +67,10 @@ function Brands() {
             <Link
               key={brand}
               href={"/collections/" + brandSlug(brand)}
-              className="group flex min-h-27 items-center justify-between gap-3 overflow-hidden rounded-md bg-secondary ps-5 even:bg-accent"
+              className="group flex min-h-25 flex-col-reverse items-center justify-center gap-2 overflow-hidden rounded-md bg-secondary p-3 transition-colors hover:bg-accent md:flex-row md:justify-between"
             >
               <div className="min-w-0">
-                <h3 className="text-xl font-semibold wrap-anywhere text-wine">
+                <h3 className="text-sm font-semibold wrap-anywhere text-wine lg:text-lg">
                   {brand}
                 </h3>
                 <span className="mt-2 flex items-center gap-2 text-sm text-primary">
@@ -78,11 +78,11 @@ function Brands() {
                   <ArrowUpRight className="size-4 rtl:-scale-x-100" />
                 </span>
               </div>
-              <div className="flex w-2/5 shrink-0 justify-end -space-x-8 rtl:space-x-reverse">
+              <div className="flex shrink-0 justify-center -space-x-10 rtl:space-x-reverse">
                 {images.map((p) => (
                   <div
                     key={p.id}
-                    className="w-24 shrink-0 rotate-6 transition-transform group-hover:rotate-0 first:-rotate-6"
+                    className="w-16 shrink-0 transition-transform group-hover:scale-105"
                   >
                     <Photo p={p} thumbnail />
                   </div>
@@ -134,6 +134,18 @@ export function Home() {
           href={"/collections/" + brandSlug(brand)}
         />
       ))}
+      {!!merch.types.length && (
+        <section className="wrap section-block">
+          <h2>{t.categories}</h2>
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            {merch.types.map((c) => (
+              <Button key={c} variant="outline" className="h-11" asChild>
+                <Link href={"/collections?category=" + c}>{t[c]}</Link>
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
       <Brands />
       {shelves.slice(2).map(({ brand, products }) => (
         <ProductShelf

@@ -41,9 +41,15 @@ export function Cart({
     open,
     items,
   } = useShop();
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState<string>();
   if (!ready) return <Skeleton className="h-52" />;
-  if (!items) return <p>{t.error}</p>;
+  if (!items)
+    return (
+      <>
+        <p role="alert">{t.error}</p>
+        <Button onClick={() => location.reload()}>{t.retry}</Button>
+      </>
+    );
   if (!rows.length)
     return (
       <div className="space-y-6 py-12 text-center">
@@ -63,10 +69,16 @@ export function Cart({
     const data = new FormData(e.currentTarget);
     const get = (key: string) => String(data.get(key) ?? "").trim();
     const bad =
-      fields.some((k) => k !== "notes" && !get(k)) ||
-      !/^\+?[\d٠-٩۰-۹]{7,15}$/.test(get("phone").replace(/[\s()-]/g, ""));
+      fields.find((k) => k !== "notes" && !get(k)) ||
+      (!/^\+?[\d٠-٩۰-۹]{7,15}$/.test(get("phone").replace(/[\s()-]/g, ""))
+        ? "phone"
+        : undefined);
     setInvalid(bad);
-    if (bad || !(await verify())) return;
+    if (bad) {
+      document.getElementById(bad)?.focus();
+      return;
+    }
+    if (!(await verify())) return;
     const lines = rows.map(
       ({ p, qty }) =>
         [p!.brand, p!.name, p!.size ? p!.size + " " + (p!.sizeUnit || "") : ""]
@@ -95,16 +107,23 @@ export function Cart({
   }
   const summary = (
     <div className="space-y-5">
-      {changed && !warning && <p role="alert">{t.change}</p>}
+      {changed && !warning && (
+        <p
+          role="alert"
+          className="rounded-md bg-accent p-3 text-sm font-semibold"
+        >
+          {t.change}
+        </p>
+      )}
       {rows.map(({ id, p, qty, price, slug }) => (
         <div key={id} className="flex gap-3 border-b pb-5">
           {p && (
             <Link
               href={productUrl(p)}
-              className="w-18 shrink-0 sm:w-24"
+              className="w-20 shrink-0 self-start rounded-md bg-muted sm:w-24"
               onClick={() => open(false)}
             >
-              <Photo p={p} thumbnail/>
+              <Photo p={p} thumbnail />
             </Link>
           )}
           <div className="min-w-0 grow space-y-2">
@@ -120,7 +139,7 @@ export function Cart({
                 )}
               </div>
               {p && (
-                <bdi className="font-semibold tabular-nums">
+                <bdi className="shrink-0 font-semibold text-wine tabular-nums">
                   {usd(cents(p) * qty)}
                 </bdi>
               )}
@@ -155,7 +174,7 @@ export function Cart({
           </div>
         </div>
       ))}
-      <div className="flex justify-between text-lg font-semibold text-wine">
+      <div className="flex justify-between border-t pt-4 text-lg font-semibold text-wine">
         <span>{t.subtotal}</span>
         <bdi>USD {usd(total)}</bdi>
       </div>
@@ -193,7 +212,12 @@ export function Cart({
         <Separator />
         {summary}
       </Card>
-      <form className="min-w-0 space-y-5" onSubmit={submit}>
+      <form
+        noValidate
+        aria-busy={busy}
+        className="min-w-0 space-y-5"
+        onSubmit={submit}
+      >
         <h2 className="flex items-center gap-2 text-xl">
           <MapPin className="size-5" />
           {t.details}
@@ -202,13 +226,21 @@ export function Cart({
           <Field key={k}>
             <FieldLabel htmlFor={k}>{t[k]}</FieldLabel>
             {k === "notes" ? (
-              <Textarea id={k} name={k} maxLength={400} />
+              <Textarea disabled={busy} id={k} name={k} maxLength={400} />
             ) : (
               <Input
                 id={k}
                 name={k}
                 className="h-12 shadow-none"
                 type={k === "phone" ? "tel" : "text"}
+                inputMode={k === "phone" ? "tel" : "text"}
+                dir={k === "phone" ? "ltr" : undefined}
+                aria-invalid={invalid === k}
+                aria-describedby={invalid === k ? "field-error" : undefined}
+                onChange={() => {
+                  if (invalid === k) setInvalid(undefined);
+                }}
+                disabled={busy}
                 autoComplete={
                   {
                     name: "name",
@@ -221,14 +253,23 @@ export function Cart({
                 required
               />
             )}
+            {invalid === k && (
+              <p
+                id="field-error"
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {k === "phone" ? t.phoneError : t.required}
+              </p>
+            )}
           </Field>
         ))}
         <p className="rounded-md bg-muted p-4 text-sm leading-relaxed text-muted-foreground">
           {t.timing} {t.notice}
         </p>
-        {(invalid || warning || !settings.phone) && (
+        {(warning || !settings.phone) && (
           <p role="alert" className="text-destructive">
-            {invalid ? t.invalid : warning || t.offline}
+            {warning || t.offline}
           </p>
         )}
         <Button

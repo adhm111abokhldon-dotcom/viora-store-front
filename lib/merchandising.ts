@@ -1,4 +1,4 @@
-import { Product, concerns, categories } from "./catalog";
+import { Product, concerns, categories, brandSlug } from "./catalog";
 export function matches(p: Product, query: string) {
   return [p.name, p.brand, p.shortDescription, p.description, p.benefits]
     .join(" ")
@@ -14,11 +14,15 @@ export function newest(a: Product, b: Product) {
 export function merchandise(items: Product[]) {
   // The API already applies sortOrder and tie breakers. Preserve that order.
   const groups = new Map<string, Product[]>();
+  const names = new Map<string, string>();
   for (const p of items) {
     if (!p.brand?.trim()) continue;
-    const group = groups.get(p.brand) ?? [];
+    const slug = brandSlug(p.brand);
+    const name = names.get(slug) ?? p.brand;
+    names.set(slug, name);
+    const group = groups.get(name) ?? [];
     group.push(p);
-    groups.set(p.brand, group);
+    groups.set(name, group);
   }
   const brands = [...groups.keys()].sort();
   const bundles = items.filter((p) => p.category === "bundle");

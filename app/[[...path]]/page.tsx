@@ -55,7 +55,11 @@ export default async function Page(props: Props) {
   const data = await info(props);
   if (data.slug && data.route === "collections") return renderStore(data);
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense
+      fallback={
+        <Loading detail={!!data.product} home={data.route === "home"} />
+      }
+    >
       <Content data={data} />
     </Suspense>
   );

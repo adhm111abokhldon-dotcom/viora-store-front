@@ -1,5 +1,11 @@
 export const en = {
   home: "Home",
+  page: "Page",
+  pages: "Catalog pages",
+  clearAll: "Clear all",
+  categories: "Categories",
+  phoneError: "Enter 7 to 15 digits, including the country code if needed.",
+  required: "Please fill in this field.",
   best: "Best sellers",
   more: "More skincare",
   recommended: "Store order",
@@ -149,6 +155,12 @@ export const en = {
 };
 export const ar: typeof en = {
   home: "الرئيسية",
+  page: "صفحة",
+  pages: "صفحات المنتجات",
+  clearAll: "مسح الكل",
+  categories: "الفئات",
+  phoneError: "أدخلي من ٧ إلى ١٥ رقماً مع رمز البلد عند الحاجة.",
+  required: "يرجى تعبئة هذا الحقل.",
   best: "الأكثر مبيعاً",
   more: "المزيد من منتجات العناية",
   recommended: "ترتيب المتجر",

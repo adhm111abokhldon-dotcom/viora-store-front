@@ -153,6 +153,9 @@ try {
     }
     await page.getByRole("link", { name: "Checkout" }).click();
     await page.waitForURL("**/checkout");
+    await click("Send order on WhatsApp");
+    await page.locator("#field-error").waitFor();
+    assert(!target);
     for (const [k, v] of Object.entries({
       name: "Test Person",
       phone: "+961 70000000",
@@ -183,17 +186,46 @@ try {
     await page.getByText("Your cart is empty").waitFor();
     await page.goto(origin + "/collections?brand=A&sort=low");
     await page.locator("[data-slot=card]").first().waitFor();
-    assert.equal(await page.locator("[data-slot=card]").count(), 13);
+    assert.equal(await page.locator("[data-slot=card]").count(), 12);
+    await click("Next");
+    await page.waitForURL("**/*page=2*");
+    await page
+      .locator("[data-slot=card]")
+      .nth(1)
+      .waitFor({ state: "detached" });
+    assert.equal(await page.locator("[data-slot=card]").count(), 1);
+    assert.equal(new URL(page.url()).searchParams.get("brand"), "A");
+    assert.equal(new URL(page.url()).searchParams.get("sort"), "low");
+    await page.goBack();
+    await page.locator("[data-slot=card]").nth(11).waitFor();
+    await page.goForward();
+    await page.waitForURL("**/*page=2*");
+    await page.locator("[data-slot=card] a").first().click();
+    await page.waitForURL("**/products/*");
+    await page.goBack();
+    await page.waitForURL("**/*page=2*");
+    await page.locator("[data-slot=card]").first().waitFor();
+    assert.equal(await page.locator("[data-slot=card]").count(), 1);
     await fits();
-    if (width < 1024) await click("Filters");
+    if (width < 1024) await click("Filters (1)");
     await page.getByRole("combobox", { name: "Availability" }).click();
     await page.getByRole("option", { name: "In stock", exact: true }).click();
     await page.waitForURL("**/*stock=in*");
     if (width < 1024)
       await page.getByRole("button", { name: /Show results/ }).click();
+    assert(!new URL(page.url()).searchParams.has("page"));
+    await click("Next");
+    await page.waitForURL("**/*page=2*");
+    await page.getByRole("combobox", { name: "Sort by" }).click();
+    await page.getByRole("option", { name: "Newest", exact: true }).click();
+    await page.waitForURL("**/*sort=new*");
+    assert(!new URL(page.url()).searchParams.has("page"));
+    await click("Next");
+    await page.waitForURL("**/*page=2*");
     await page.fill("input[name=q]", "Cleanser 15");
     await page.press("input[name=q]", "Enter");
     await page.waitForURL("**/*q=Cleanser+15*");
+    assert(!new URL(page.url()).searchParams.has("page"));
     await page.reload();
     assert.equal(await page.locator("[data-slot=card]").count(), 1);
     await page.getByRole("button", { name: /Quick view/ }).click();
@@ -209,6 +241,20 @@ try {
     assert.equal(await page.getByRole("link", { name: "Checkout" }).count(), 0);
     products.splice(15, 0, removed);
     await click("Remove");
+    await page.goto(origin);
+    await page.locator('#brands a[href="/collections/a"]').click();
+    await page.waitForURL("**/collections/a");
+    if (width < 1024) await click("Filters");
+    await page.getByRole("combobox", { name: "Availability" }).click();
+    await page.getByRole("option", { name: "In stock", exact: true }).click();
+    if (width < 1024)
+      await page.getByRole("button", { name: /Show results/ }).click();
+    await click("Next");
+    await page.waitForURL("**/collections/a?stock=in&page=2");
+    await page.locator("[data-slot=card] a").first().click();
+    await page.waitForURL("**/products/*");
+    await page.goBack();
+    await page.waitForURL("**/collections/a?stock=in&page=2");
     await page.goto(origin + "/products/item-0");
     assert(
       await page.getByRole("button", { name: "Out of stock" }).isDisabled(),
@@ -220,6 +266,9 @@ try {
     await fits();
     await page.goto(origin + "/collections");
     await page.locator("[data-slot=card]").first().waitFor();
+    await fits();
+    await click("التالي");
+    await page.waitForURL("**/*page=2*");
     await fits();
     await page.goto(origin + "/search?q=" + encodeURIComponent("غسول"));
     await page.locator("button[title]").first().click();
