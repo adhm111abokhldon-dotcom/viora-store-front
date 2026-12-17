@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useRef, type Ref } from "react";
+import { useEffect, useState, useRef, type Ref } from "react";
 import {
   ArrowRight,
   Eye,
@@ -21,12 +21,7 @@ import { useShop } from "./shop";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Card } from "./ui/card";
-import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from "./ui/accordion";
+import { ProductContent } from "./product-content";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 export function Photo({
   p,
@@ -134,7 +129,9 @@ function Buy({
   p,
   n = 1,
   done,
+  sticky = false,
 }: {
+  sticky?: boolean;
   p: Product;
   n?: number;
   done?: () => void;
@@ -149,8 +146,15 @@ function Buy({
         add(p, n);
       }}
     >
-      {p.isAvailable && n === 1 && <ShoppingBag className="size-4" />}
+      {p.isAvailable && n === 1 && (
+        <ShoppingBag className={sticky ? "hidden size-4 md:block" : "size-4"} />
+      )}
       {p.isAvailable ? t.add : t.sold}
+      {sticky && n === 1 && (
+        <bdi aria-hidden="true" className="md:hidden">
+          {usd(cents(p))}
+        </bdi>
+      )}
       {n > 1 && <bdi>{usd(cents(p) * n)}</bdi>}
     </Button>
   );
@@ -379,8 +383,20 @@ export function Grid({
     </div>
   );
 }
-export function Detail({ p }: { p: Product }) {
-  const { t, items, settings, lang } = useShop();
+function Gallery({ p }: { p: Product }) {
+  const { t, lang } = useShop();
+  const [zoomed, zoom] = useState(false);
+  const [index, select] = useState(0);
+  const thumbs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = thumbs.current;
+    const active = row?.querySelector<HTMLButtonElement>("[aria-pressed=true]");
+    if (row && active)
+      row.scrollLeft +=
+        active.getBoundingClientRect().left -
+        row.getBoundingClientRect().left -
+        (row.clientWidth - active.offsetWidth) / 2;
+  }, [index]);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const swipe = {
     onTouchStart: (e: React.TouchEvent) => {
@@ -400,95 +416,152 @@ export function Detail({ p }: { p: Product }) {
       }
     },
   };
-  const [index, select] = useState(0);
-  const [n, set] = useState(1);
-  const related = relatedProducts(items ?? [], p);
   return (
-    <>
-      <div className="grid items-start gap-6 md:grid-cols-2 md:gap-8 xl:gap-16">
-        <div className="relative mx-auto w-full min-w-0 max-w-lg lg:sticky lg:top-26">
-          <Dialog>
-            <DialogTrigger
-              {...swipe}
-              disabled={!p.images.length}
-              aria-label={t.zoom}
-              className="relative block w-full enabled:cursor-zoom-in"
+    <div className="mx-auto w-full min-w-0 max-w-72 sm:max-w-sm lg:max-w-md xl:max-w-lg">
+      <Dialog onOpenChange={() => zoom(false)}>
+        <DialogTrigger
+          {...swipe}
+          disabled={!p.images.length}
+          aria-label={t.zoom}
+          className="relative block w-full enabled:cursor-zoom-in"
+        >
+          <Photo p={p} index={index} large />
+          {!!p.images.length && (
+            <Expand className="absolute end-2 bottom-2 size-11 rounded-full bg-background p-2 shadow-sm" />
+          )}
+        </DialogTrigger>
+        <DialogContent
+          closeLabel={t.close}
+          className="max-h-9/10 overflow-auto p-4 sm:max-w-3xl [&_[data-slot=dialog-close]]:size-11"
+          aria-describedby={undefined}
+        >
+          <DialogTitle className="pe-6 text-start wrap-anywhere">
+            {p.name}
+          </DialogTitle>
+          <div
+            key={index}
+            className="mx-auto max-h-[65dvh] w-full max-w-[65dvh] min-w-0 overflow-auto"
+            {...(zoomed ? {} : swipe)}
+          >
+            <button
+              type="button"
+              aria-label={zoomed ? t.zoomOut : t.zoom}
+              onClick={() => zoom(!zoomed)}
+              className={
+                zoomed
+                  ? "block w-[200%] cursor-zoom-out"
+                  : "block w-full cursor-zoom-in"
+              }
             >
               <Photo p={p} index={index} large />
-              {!!p.images.length && (
-                <Expand className="absolute end-5 bottom-5 size-10 rounded-full bg-background p-2 shadow-sm" />
-              )}
-            </DialogTrigger>
-            <DialogContent
-              closeLabel={t.close}
-              className="max-h-9/10 overflow-auto sm:max-w-2xl"
-              aria-describedby={undefined}
-            >
-              <DialogTitle className="pe-6 text-start wrap-anywhere">
-                {p.name}
-              </DialogTitle>
-              <div {...swipe}>
-                <Photo p={p} index={index} large />
-              </div>
-              {p.images.length > 1 && (
-                <div className="flex items-center justify-center gap-4">
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      select((index + p.images.length - 1) % p.images.length)
-                    }
-                  >
-                    {t.previous}
-                  </Button>
-                  <bdi aria-live="polite">
-                    {index + 1}/{p.images.length}
-                  </bdi>
-                  <Button
-                    variant="outline"
-                    onClick={() => select((index + 1) % p.images.length)}
-                  >
-                    {t.next}
-                  </Button>
-                </div>
-              )}
-            </DialogContent>
-          </Dialog>
+            </button>
+          </div>
           {p.images.length > 1 && (
-            <div className="mt-3 flex gap-2 overflow-auto">
+            <div className="flex items-center justify-center gap-4">
               <Button
-                size="icon"
                 variant="outline"
-                className="absolute start-2 top-1/3 size-11"
-                aria-label={t.previous}
                 onClick={() =>
                   select((index + p.images.length - 1) % p.images.length)
                 }
               >
-                <ChevronLeft className="rtl:rotate-180" />
+                {t.previous}
               </Button>
+              <bdi aria-live="polite">
+                {index + 1}/{p.images.length}
+              </bdi>
               <Button
-                size="icon"
                 variant="outline"
-                className="absolute end-2 top-1/3 size-11"
-                aria-label={t.next}
                 onClick={() => select((index + 1) % p.images.length)}
               >
-                <ChevronRight className="rtl:rotate-180" />
+                {t.next}
               </Button>
-              {p.images.map((src, i) => (
-                <button
-                  key={src + i}
-                  aria-pressed={i === index}
-                  aria-label={p.name + " " + (i + 1)}
-                  className="w-16 shrink-0 rounded-lg border aria-pressed:border-primary"
-                  onClick={() => select(i)}
-                >
-                  <Photo p={p} index={i} thumbnail />
-                </button>
-              ))}
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+      {p.images.length > 1 && (
+        <div className="mt-3 flex items-center gap-2">
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-11"
+            aria-label={t.previous}
+            onClick={() =>
+              select((index + p.images.length - 1) % p.images.length)
+            }
+          >
+            <ChevronLeft className="rtl:rotate-180" />
+          </Button>
+          <div
+            ref={thumbs}
+            className="flex min-w-0 grow gap-2 overflow-x-auto p-1"
+          >
+            {p.images.map((src, i) => (
+              <button
+                key={src + i}
+                aria-pressed={i === index}
+                aria-label={p.name + " " + (i + 1)}
+                className="w-14 shrink-0 rounded-md border bg-muted p-1 aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary/30"
+                onClick={() => select(i)}
+              >
+                <Photo p={p} index={i} thumbnail />
+              </button>
+            ))}
+          </div>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-11"
+            aria-label={t.next}
+            onClick={() => select((index + 1) % p.images.length)}
+          >
+            <ChevronRight className="rtl:rotate-180" />
+          </Button>
         </div>
+      )}
+    </div>
+  );
+}
+
+function Purchase({ p }: { p: Product }) {
+  const { drawer } = useShop();
+  const [n, set] = useState(1);
+  const anchor = useRef<HTMLDivElement>(null);
+  const [outside, pin] = useState(false);
+  useEffect(() => {
+    const node = anchor.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => pin(entry.intersectionRatio < 0.9),
+      { threshold: 0.9, rootMargin: "-64px 0px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const sticky = outside && !drawer && p.isAvailable;
+  return (
+    <div ref={anchor} className="min-h-12">
+      <div
+        className={
+          "flex items-center gap-3 " +
+          (sticky
+            ? "max-md:purchase-bar max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:shadow-lift"
+            : "")
+        }
+      >
+        {p.isAvailable && <Quantity value={n} change={set} />}
+        <Buy p={p} n={n} sticky={sticky} />
+      </div>
+    </div>
+  );
+}
+export function Detail({ p }: { p: Product }) {
+  const { t, items, settings } = useShop();
+  const related = relatedProducts(items ?? [], p);
+  return (
+    <>
+      <div className="mx-auto grid max-w-6xl items-center gap-4 pb-2 md:grid-cols-2 md:gap-8 xl:gap-14">
+        <Gallery p={p} />
         <div className="flex min-w-0 flex-col gap-3 wrap-anywhere lg:gap-4">
           {p.brand && (
             <Link
@@ -498,39 +571,42 @@ export function Detail({ p }: { p: Product }) {
               {p.brand}
             </Link>
           )}
-          <h1 className="wrap-anywhere text-2xl lg:text-4xl">
+          <h1 className="text-xl leading-tight font-semibold lg:text-3xl xl:text-4xl">
             <bdi>{p.name}</bdi>
           </h1>
-          <div className="flex flex-wrap items-center gap-5">
-            <bdi className="text-2xl font-bold text-primary">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <bdi className="text-2xl font-bold text-primary tabular-nums md:text-3xl">
               {usd(cents(p))}
             </bdi>
             {p.size && (
-              <bdi>
+              <bdi className="border-s ps-4 text-sm text-muted-foreground">
                 {p.size} {p.sizeUnit}
               </bdi>
             )}
             <Status p={p} />
           </div>
-          <div className="purchase-bar fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t bg-background px-4 pt-4 shadow-lift md:static md:border-0 md:p-0 md:shadow-none">
-            <Quantity value={n} change={set} />
-            <Buy p={p} n={n} />
-          </div>
-          {!p.isAvailable && (
-            <Button asChild variant="outline">
-              <Link href="/collections?stock=in">{t.shop}</Link>
-            </Button>
-          )}{" "}
-          {p.shortDescription && (
-            <p className="leading-relaxed text-muted-foreground">
-              <bdi>{p.shortDescription}</bdi>
+          {p.shortDescription?.trim() && (
+            <p className="max-w-prose text-sm leading-6 whitespace-pre-line text-muted-foreground lg:text-base lg:leading-7">
+              <bdi>{p.shortDescription.trim()}</bdi>
             </p>
           )}
-          <div className="space-y-3 rounded-md bg-secondary p-4 text-sm">
-            <div className="flex items-center gap-3">
+          <Purchase p={p} />
+          {!p.isAvailable && (
+            <Button asChild variant="outline" className="h-11">
+              <Link href="/collections?stock=in">{t.shop}</Link>
+            </Button>
+          )}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-3 text-sm text-muted-foreground">
+            <Link
+              href="/shipping"
+              className="flex min-h-11 items-center gap-2 hover:underline"
+            >
               <Truck className="size-5 shrink-0" />
-              {t.timing}
-            </div>
+              <span>
+                {t.local}
+                <span className="block text-xs">{t.fee}</span>
+              </span>
+            </Link>
             {settings.phone && (
               <a
                 href={
@@ -539,59 +615,16 @@ export function Detail({ p }: { p: Product }) {
                   "?text=" +
                   encodeURIComponent(t.chat + " — " + p.name)
                 }
-                className="flex items-center gap-3 font-semibold text-primary"
+                className="flex min-h-11 items-center gap-2 font-semibold text-primary hover:underline"
               >
                 <MessageCircle className="size-5" />
                 {t.chat}
               </a>
             )}
           </div>
-          {(p.category || p.skinConcerns.length > 0) && (
-            <div className="flex flex-wrap gap-2">
-              {p.category && (
-                <Link
-                  className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 text-sm text-primary hover:bg-accent"
-                  href={"/collections?category=" + p.category}
-                >
-                  {t[p.category]}
-                </Link>
-              )}
-              {p.skinConcerns.map((c) => (
-                <Link
-                  key={c}
-                  className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 text-sm text-primary hover:bg-accent"
-                  href={"/collections?concern=" + c}
-                >
-                  {t[c]}
-                </Link>
-              ))}
-            </div>
-          )}
-          <Accordion type="multiple">
-            {(
-              [
-                "description",
-                "benefits",
-                "ingredients",
-                "howToUse",
-                "delivery",
-              ] as const
-            ).map((k) => {
-              const value = k === "delivery" ? t.fee : p[k];
-              return value?.trim() ? (
-                <AccordionItem key={k} value={k}>
-                  <AccordionTrigger className="py-5 text-base font-semibold">
-                    {t[k]}
-                  </AccordionTrigger>
-                  <AccordionContent className="whitespace-pre-line leading-7">
-                    <div dir="auto">{value}</div>
-                  </AccordionContent>
-                </AccordionItem>
-              ) : null;
-            })}
-          </Accordion>
         </div>
       </div>
+      <ProductContent p={p} />
       <ProductShelf title={t.related} href="/collections" products={related} />
     </>
   );
