@@ -12,6 +12,7 @@ import {
   Expand,
   ImageOff,
   ShoppingBag,
+  Check,
   Truck,
   MessageCircle,
 } from "lucide-react";
@@ -126,6 +127,10 @@ function Status({ p }: { p: Product }) {
     </Badge>
   );
 }
+function useInCart(p: Product) {
+  const { rows } = useShop();
+  return rows.some((row) => row.id === p.id);
+}
 function Buy({
   p,
   n = 1,
@@ -138,25 +143,38 @@ function Buy({
   done?: () => void;
 }) {
   const { add, t, ready, items } = useShop();
+  const inCart = useInCart(p) && p.isAvailable;
   return (
     <Button
       className="min-h-12 min-w-0 grow gap-1 whitespace-normal px-2! md:gap-2"
-      disabled={!p.isAvailable || !ready || !items}
+      variant={inCart ? "secondary" : "default"}
+      disabled={inCart || !p.isAvailable || !ready || !items}
       onClick={() => {
         done?.();
         add(p, n);
       }}
     >
-      {p.isAvailable && n === 1 && (
-        <ShoppingBag className={sticky ? "hidden size-4 md:block" : "size-4"} />
+      {inCart ? (
+        <>
+          <Check aria-hidden="true" />
+          {t.inCart}
+        </>
+      ) : (
+        <>
+          {p.isAvailable && n === 1 && (
+            <ShoppingBag
+              className={sticky ? "hidden size-4 md:block" : "size-4"}
+            />
+          )}
+          {p.isAvailable ? t.add : t.sold}
+          {sticky && n === 1 && (
+            <bdi aria-hidden="true" className="md:hidden">
+              {usd(cents(p))}
+            </bdi>
+          )}
+          {n > 1 && <bdi>{usd(cents(p) * n)}</bdi>}
+        </>
       )}
-      {p.isAvailable ? t.add : t.sold}
-      {sticky && n === 1 && (
-        <bdi aria-hidden="true" className="md:hidden">
-          {usd(cents(p))}
-        </bdi>
-      )}
-      {n > 1 && <bdi>{usd(cents(p) * n)}</bdi>}
     </Button>
   );
 }
@@ -164,6 +182,7 @@ function QuickView({ p }: { p: Product }) {
   const { t } = useShop();
   const [open, setOpen] = useState(false);
   const [qty, setQty] = useState(1);
+  const inCart = useInCart(p);
   return (
     <Dialog
       open={open}
@@ -210,7 +229,7 @@ function QuickView({ p }: { p: Product }) {
             </p>
           )}
           {p.category && <Badge variant="secondary">{t[p.category]}</Badge>}
-          <Quantity value={qty} change={setQty} />
+          {!inCart && <Quantity value={qty} change={setQty} />}
           <div className="flex">
             <Buy p={p} n={qty} done={() => setOpen(false)} />
           </div>
@@ -572,7 +591,8 @@ function Purchase({ p }: { p: Product }) {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const sticky = outside && !drawer && p.isAvailable;
+  const canAdd = !useInCart(p) && p.isAvailable;
+  const sticky = outside && !drawer && canAdd;
   return (
     <div ref={anchor} className="min-h-12">
       <div
@@ -583,7 +603,7 @@ function Purchase({ p }: { p: Product }) {
             : "")
         }
       >
-        {p.isAvailable && <Quantity value={n} change={set} />}
+        {canAdd && <Quantity value={n} change={set} />}
         <Buy p={p} n={n} sticky={sticky} />
       </div>
     </div>

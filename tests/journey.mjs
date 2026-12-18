@@ -71,7 +71,7 @@ try {
   browser = await chromium.launch({
     channel: process.env.CHROME_CHANNEL || "chrome",
   });
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 250; i++) {
     try {
       await fetch(origin);
       break;
@@ -370,11 +370,33 @@ async function homeJourneys(browser, origin, products) {
     () => document.querySelector("#new [role=group]").scrollLeft > 0,
   );
   const offset = await rail.evaluate((e) => e.scrollLeft);
-  await cards.nth(2).locator("button[title]").click();
+  const card = cards.nth(2);
+  const buy = card.getByRole("button", { name: "Add to cart", exact: true });
+  const color = await buy.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await card.locator("button[title]").click();
   await dialog.getByRole("button", { name: "Add to cart" }).click();
   await dialog.waitFor({ state: "hidden" });
   await page.getByText("Added to cart", { exact: true }).first().waitFor();
   assert.equal(await rail.evaluate((e) => e.scrollLeft), offset);
+  const added = card.getByRole("button", { name: "In cart", exact: true });
+  assert(await added.isDisabled());
+  assert.notEqual(
+    await added.evaluate((el) => getComputedStyle(el).backgroundColor),
+    color,
+  );
+  await page.reload();
+  await added.waitFor();
+  await page.locator('header button[aria-label="Cart"]').click();
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert(await buy.isEnabled());
+  await next.click();
+  await page.waitForFunction(
+    () => document.querySelector("#new [role=group]").scrollLeft > 0,
+  );
   await next.click();
   await page.locator("#new button[aria-label=Next]:disabled").waitFor();
   await prev.click();
