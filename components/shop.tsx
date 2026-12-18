@@ -68,7 +68,7 @@ export function useShopState(
         : [...lines, { id: p.id, slug: p.slug, qty, price: cents(p) }],
     );
     if (!home) open(true);
-    toast.success(t.saved);
+    else toast.success(t.saved);
   }
   function update(id: number, qty: number) {
     save(

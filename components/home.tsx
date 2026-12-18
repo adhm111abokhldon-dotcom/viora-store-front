@@ -36,7 +36,7 @@ function Categories() {
           >
             <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-muted p-1.5 transition-colors group-hover:bg-accent sm:size-20">
               {item ? (
-                <span className="block w-full transition-transform group-hover:scale-105">
+                <span className="block w-full transition-transform motion-safe:group-hover:scale-[1.03]">
                   <Photo p={item} thumbnail />
                 </span>
               ) : (
@@ -117,7 +117,7 @@ function Brands() {
               {images.map((p) => (
                 <div
                   key={p.id}
-                  className="w-20 shrink-0 transition-transform group-hover:scale-105"
+                  className="w-20 shrink-0 transition-transform motion-safe:group-hover:scale-[1.03]"
                 >
                   <Photo p={p} thumbnail />
                 </div>
@@ -174,7 +174,12 @@ export function Home() {
       {!items ? (
         <Retry />
       ) : !items.length ? (
-        <p className="wrap py-10">{t.none}</p>
+        <div className="wrap space-y-4 py-10 text-center">
+          <h2>{t.none}</h2>
+          <Button asChild className="h-11">
+            <Link href="/contact">{t.contact}</Link>
+          </Button>
+        </div>
       ) : null}
       <Categories />
       <ProductShelf

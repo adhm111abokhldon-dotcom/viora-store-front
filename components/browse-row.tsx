@@ -92,7 +92,7 @@ export function BrowseRow({
               <Button
                 variant="outline"
                 size="icon"
-                className="size-11 rounded-full"
+                className="size-11 rounded-full disabled:opacity-35"
                 aria-label={t.previous}
                 disabled={edges.start}
                 onClick={() => move(-1)}
@@ -102,7 +102,7 @@ export function BrowseRow({
               <Button
                 variant="outline"
                 size="icon"
-                className="size-11 rounded-full"
+                className="size-11 rounded-full disabled:opacity-35"
                 aria-label={t.next}
                 disabled={edges.end}
                 onClick={() => move(1)}

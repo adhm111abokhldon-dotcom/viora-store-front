@@ -10,7 +10,10 @@ const products = Array.from({ length: 26 }, (_, id) => ({
   brand: id % 2 ? "A" : "B",
   defaultSalePrice: "12.75",
   isAvailable: id !== 0,
-  images: [],
+  images:
+    id === 3
+      ? ["https://photos.invalid/one.png", "https://photos.invalid/two.png"]
+      : [],
   description: "Test description",
   createdAt: new Date(2026, 0, id + 1).toISOString(),
   ...(id === 1
@@ -104,6 +107,30 @@ try {
     await page.goto(origin);
     await page.getByRole("heading", { name: "Viora Picks" }).waitFor();
     await page.getByRole("heading", { name: "Best sellers" }).waitFor();
+    const search = page.locator("header button:has(.lucide-search)");
+    await search.click();
+    const suggestions = page.getByRole("dialog");
+    const query = suggestions.locator("input");
+    await query.waitFor();
+    await page.waitForFunction(() =>
+      document.activeElement?.matches("[role=dialog] input"),
+    );
+    await query.fill("Cleanser 1");
+    await suggestions.locator("del").first().waitFor();
+    await query.press("ArrowDown");
+    assert.equal(
+      await page.locator(":focus").getAttribute("href"),
+      "/products/item-1",
+    );
+    await page.keyboard.press("ArrowUp");
+    assert(await query.evaluate((el) => el === document.activeElement));
+    await click("Clear search");
+    assert.equal(await query.inputValue(), "");
+    await page.keyboard.press("Escape");
+    await suggestions.waitFor({ state: "hidden" });
+    await page.waitForFunction(() =>
+      document.activeElement?.querySelector(".lucide-search"),
+    );
     await page.goto(origin + "/collections");
     if (width < 1024) await click("Filters");
     for (const [name, label] of [
@@ -127,7 +154,17 @@ try {
       .waitFor();
     await page.getByRole("dialog").getByText("-50%", { exact: true }).waitFor();
     await page.keyboard.press("Escape");
+    await page.route("https://photos.invalid/**", (route) => route.abort());
     await page.goto(origin + "/products/item-3");
+    const gallery = page.locator(".gallery-zoom");
+    await gallery.locator(".lucide-image-off").waitFor();
+    await gallery.press("ArrowRight");
+    await page
+      .locator('main button[aria-pressed=true][aria-label$=" 2"]')
+      .waitFor();
+    await gallery.click();
+    await page.getByRole("dialog").getByText("2/2").waitFor();
+    await page.keyboard.press("Escape");
     await page
       .locator("main [data-slot=card]")
       .getByText("-50%", { exact: true })
@@ -195,8 +232,20 @@ try {
         "Beirut",
       ),
     );
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/checkout", async (route) => {
+      if (route.request().method() === "POST") await gate;
+      await route.continue();
+    });
     products[1].discountPercentage = 25;
     await click("Send order on WhatsApp");
+    const checking = page.locator("button[type=submit][aria-busy=true]");
+    await checking.waitFor();
+    assert(await checking.isDisabled());
+    release();
     await page.getByText("USD $38.26").waitFor();
     assert(!target);
     products[1].discountPercentage = null;
@@ -418,6 +467,7 @@ async function homeJourneys(browser, origin, products) {
   assert.equal(await rail.evaluate((e) => e.scrollLeft), offset);
   const added = card.getByRole("button", { name: "In cart", exact: true });
   assert(await added.isDisabled());
+  assert.equal(await page.locator("header [aria-live]").innerText(), "1");
   assert.notEqual(
     await added.evaluate((el) => getComputedStyle(el).backgroundColor),
     color,

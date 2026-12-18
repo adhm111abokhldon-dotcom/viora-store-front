@@ -6,8 +6,9 @@ import {
   Truck,
   Trash2,
   MapPin,
+  LoaderCircle,
 } from "lucide-react";
-import { useState, FormEvent } from "react";
+import { useState, useEffect, useRef, FormEvent } from "react";
 import { productUrl, cents, usd } from "@/lib/catalog";
 import { useShop } from "./shop";
 import { Photo, Quantity, Price } from "./product";
@@ -42,6 +43,13 @@ export function Cart({
     items,
   } = useShop();
   const [invalid, setInvalid] = useState<string>();
+  const alert = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (checkout && warning) {
+      alert.current?.focus({ preventScroll: true });
+      alert.current?.scrollIntoView({ block: "center" });
+    }
+  }, [checkout, warning]);
   if (!ready) return <Skeleton className="h-52" />;
   if (!items)
     return (
@@ -58,7 +66,8 @@ export function Cart({
           strokeWidth={1.25}
         />
         <h2>{t.empty}</h2>
-        <Button asChild onClick={() => open(false)}>
+        <p className="text-sm text-muted-foreground">{t.cartHint}</p>
+        <Button className="cta" asChild onClick={() => open(false)}>
           <Link href="/collections">{t.shop}</Link>
         </Button>
       </div>
@@ -131,7 +140,11 @@ export function Cart({
               <div className="min-w-0 wrap-anywhere font-medium">
                 {p?.brand && <div className="eyebrow mb-1">{p.brand}</div>}
                 {p ? (
-                  <Link href={productUrl(p)} onClick={() => open(false)}>
+                  <Link
+                    className="underline-offset-4 hover:underline"
+                    href={productUrl(p)}
+                    onClick={() => open(false)}
+                  >
                     <bdi>{p.name}</bdi>
                   </Link>
                 ) : (
@@ -147,7 +160,7 @@ export function Cart({
             {p && (
               <p
                 dir="ltr"
-                className="text-sm text-muted-foreground rtl:text-right"
+                className="text-sm text-muted-foreground [html[dir=rtl]_&]:text-right"
               >
                 {qty} × {price !== cents(p) && <del>{usd(price)}</del>}{" "}
                 <Price p={p} />
@@ -156,14 +169,15 @@ export function Cart({
             {!p?.isAvailable && (
               <p className="text-destructive">{p ? t.sold : t.missing}</p>
             )}
-            <div className="flex flex-wrap items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               {p?.isAvailable && !checkout && (
                 <Quantity value={qty} change={(n) => update(id, n)} />
               )}
               {(!checkout || !p?.isAvailable) && (
                 <Button
                   variant="link"
-                  className="h-11 px-0! text-muted-foreground"
+                  aria-description={p?.name || slug}
+                  className="h-11 px-1! text-muted-foreground hover:text-foreground"
                   onClick={() => update(id, 0)}
                 >
                   <Trash2 />
@@ -174,7 +188,11 @@ export function Cart({
           </div>
         </div>
       ))}
-      <div className="flex justify-between border-t pt-4 text-lg font-semibold text-wine">
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="flex flex-wrap justify-between gap-2 text-xl font-bold tabular-nums"
+      >
         <span>{t.subtotal}</span>
         <bdi>USD {usd(total)}</bdi>
       </div>
@@ -224,7 +242,10 @@ export function Cart({
         </h2>
         {fields.map((k) => (
           <Field key={k}>
-            <FieldLabel htmlFor={k}>{t[k]}</FieldLabel>
+            <FieldLabel htmlFor={k}>
+              {t[k]}
+              {k !== "notes" && <span aria-hidden="true"> *</span>}
+            </FieldLabel>
             {k === "notes" ? (
               <Textarea disabled={busy} id={k} name={k} maxLength={400} />
             ) : (
@@ -232,6 +253,7 @@ export function Cart({
                 id={k}
                 name={k}
                 className="h-12 shadow-none"
+                placeholder={k === "address" ? t.addressHint : undefined}
                 type={k === "phone" ? "tel" : "text"}
                 inputMode={k === "phone" ? "tel" : "text"}
                 dir={k === "phone" ? "ltr" : undefined}
@@ -268,16 +290,26 @@ export function Cart({
           {t.timing} {t.notice}
         </p>
         {(warning || !settings.phone) && (
-          <p role="alert" className="text-destructive">
+          <p
+            ref={alert}
+            tabIndex={-1}
+            role="alert"
+            className="rounded-md border border-current p-4 font-medium text-destructive"
+          >
             {warning || t.offline}
           </p>
         )}
         <Button
           type="submit"
+          aria-busy={busy}
           disabled={!settings.phone || blocked || busy}
           className="cta w-full"
         >
-          <MessageCircle />
+          {busy ? (
+            <LoaderCircle className="motion-safe:animate-spin" />
+          ) : (
+            <MessageCircle />
+          )}
           {busy ? t.checking : t.send}
         </Button>
       </form>

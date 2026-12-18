@@ -8,7 +8,7 @@ export function Footer() {
   return (
     <footer className="mt-auto bg-wine text-on-wine">
       <div className="wrap grid grid-cols-2 gap-8 py-10 text-sm md:grid-cols-4 md:py-14">
-        <div className="col-span-2 md:col-span-1 [&_a]:text-on-wine">
+        <div className="col-span-2 md:col-span-1 [&_img]:invert">
           <Logo />
           <p className="mt-2">{t.label}</p>
         </div>

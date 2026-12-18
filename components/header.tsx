@@ -1,14 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import {
-  Menu,
-  ShoppingBag,
-  Search,
-  Globe2,
-  Sparkles,
-  ArrowRight,
-} from "lucide-react";
+import Image from "next/image";
+import { useState, useRef, useEffect } from "react";
+import { Menu, ShoppingBag, Search, Globe2, ArrowRight } from "lucide-react";
 import { useShop } from "./shop";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
@@ -20,12 +14,16 @@ import { Photo, Price } from "./product";
 import { SearchBox } from "./catalog";
 export function Logo() {
   return (
-    <Link
-      href="/"
-      dir="ltr"
-      className="font-logo text-4xl font-semibold tracking-wider text-primary uppercase lg:text-5xl"
-    >
-      Viora
+    <Link href="/" className="block w-fit shrink-0">
+      {/* Align the artwork below the SVG's transparent top margin. */}
+      <Image
+        src="/logo%20icon.svg"
+        alt="Viora"
+        width={229}
+        height={107}
+        unoptimized
+        className="h-10 w-32 object-cover object-bottom lg:h-12 lg:w-40"
+      />
     </Link>
   );
 }
@@ -52,7 +50,28 @@ function Discovery({ close }: { close: () => void }) {
     ? (items?.filter((p) => matches(p, query)) ?? [])
     : merch.latest;
   return (
-    <>
+    <div
+      className="grid min-w-0 gap-4"
+      onKeyDown={(e) => {
+        if (
+          e.altKey ||
+          e.metaKey ||
+          e.ctrlKey ||
+          !["ArrowUp", "ArrowDown"].includes(e.key)
+        )
+          return;
+        const options = Array.from(
+          e.currentTarget.querySelectorAll<HTMLElement>("input, a"),
+        );
+        const current = options.indexOf(e.target as HTMLElement);
+        if (current === -1) return;
+        e.preventDefault();
+        options[
+          (current + (e.key === "ArrowDown" ? 1 : -1) + options.length) %
+            options.length
+        ]?.focus();
+      }}
+    >
       <SearchBox onQuery={change} />
       {items ? (
         <>
@@ -65,7 +84,7 @@ function Discovery({ close }: { close: () => void }) {
                 onClick={close}
                 href={productUrl(p)}
                 key={p.id}
-                className="flex items-center gap-3 py-2 hover:bg-secondary"
+                className="flex items-center gap-3 rounded-sm p-2 transition-colors hover:bg-secondary focus-visible:bg-secondary active:bg-accent [&>span:last-child]:max-w-20 sm:[&>span:last-child]:max-w-none"
               >
                 <span className="w-14 shrink-0">
                   <Photo p={p} thumbnail />
@@ -108,13 +127,19 @@ function Discovery({ close }: { close: () => void }) {
           <Button onClick={() => location.reload()}>{t.retry}</Button>
         </>
       )}
-    </>
+    </div>
   );
 }
 export function Header() {
   const { t, lang, merch, settings, rows, drawer, open } = useShop();
   const [menu, toggle] = useState(false),
     [search, show] = useState(false);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const cartTrigger = useRef<HTMLButtonElement>(null);
+  const searchPanel = useRef<HTMLDivElement>(null);
+  const badge = useRef<HTMLSpanElement>(null);
+  const previous = useRef(0);
   const language = (
     <Button
       variant="ghost"
@@ -138,12 +163,23 @@ export function Header() {
     </>
   );
   const count = rows.reduce((a, l) => a + l.qty, 0);
+  useEffect(() => {
+    if (
+      count > previous.current &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      badge.current?.animate(
+        [{ scale: "1" }, { scale: "1.1" }, { scale: "1" }],
+        { duration: 220, easing: "ease-out" },
+      );
+    previous.current = count;
+  }, [count]);
   return (
     <>
-      <div className="flex min-h-8 items-center justify-center gap-3 bg-primary px-3 text-center text-xs font-medium text-primary-foreground">
-        <Sparkles className="size-3.5" />
+      <div className="flex min-h-8 py-1.5 tracking-wide items-center justify-center gap-3 bg-primary px-3 text-center text-xs font-medium text-primary-foreground">
+        <span aria-hidden="true" className="h-px w-6 bg-white/40 sm:w-12" />
         {settings.phone ? t.announce : t.guest}
-        <Sparkles className="size-3.5" />
+        <span aria-hidden="true" className="h-px w-6 bg-white/40 sm:w-12" />
       </div>
       <header className="sticky top-0 z-30 border-b bg-background">
         <div className="wrap flex h-16 items-center justify-between gap-2 lg:h-header">
@@ -152,6 +188,7 @@ export function Header() {
               size="icon"
               className="size-11"
               variant="ghost"
+              ref={menuTrigger}
               aria-label={t.menu}
               onClick={() => toggle(true)}
             >
@@ -168,6 +205,7 @@ export function Header() {
               variant="ghost"
               className="size-11 xl:w-60 xl:justify-start xl:rounded-full xl:bg-muted xl:px-4! xl:text-muted-foreground"
               size="icon"
+              ref={searchTrigger}
               aria-label={t.search}
               onClick={() => show(true)}
             >
@@ -176,12 +214,17 @@ export function Header() {
             </Button>
             <Button
               variant="ghost"
+              ref={cartTrigger}
               aria-label={t.cart}
               className="relative h-11 gap-1 px-1!"
               onClick={() => open(true)}
             >
               <ShoppingBag className="size-5" />
-              <span className="grid size-5 place-items-center rounded-full bg-primary text-xs text-primary-foreground">
+              <span
+                ref={badge}
+                aria-live="polite"
+                className="grid min-w-5 h-5 px-1 place-items-center rounded-full bg-primary text-xs text-primary-foreground"
+              >
                 {count}
               </span>
             </Button>
@@ -191,6 +234,10 @@ export function Header() {
       <Sheet open={menu} onOpenChange={toggle}>
         <SheetContent
           closeLabel={t.close}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (!search) menuTrigger.current?.focus({ preventScroll: true });
+          }}
           side={lang === "ar" ? "right" : "left"}
           className="w-9/10 overflow-y-auto p-5"
           aria-describedby={undefined}
@@ -235,8 +282,12 @@ export function Header() {
       <Sheet open={drawer} onOpenChange={open}>
         <SheetContent
           closeLabel={t.close}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            cartTrigger.current?.focus({ preventScroll: true });
+          }}
           side={lang === "ar" ? "left" : "right"}
-          className="w-full overflow-y-auto px-5 py-6 sm:max-w-md"
+          className="w-full overflow-y-auto px-4 py-6 sm:max-w-md sm:px-5"
           aria-describedby={undefined}
         >
           <SheetTitle className="flex items-center gap-3 border-b pb-5 text-xl">
@@ -250,10 +301,23 @@ export function Header() {
         <DialogContent
           closeLabel={t.close}
           aria-describedby={undefined}
-          className="max-h-9/10 overflow-auto sm:max-w-xl"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            searchTrigger.current?.focus({ preventScroll: true });
+          }}
+          onOpenAutoFocus={(event) => {
+            const field = searchPanel.current?.querySelector("input");
+            if (field) {
+              event.preventDefault();
+              field.focus();
+            }
+          }}
+          className="max-h-[90dvh] overflow-auto p-4 sm:max-w-xl sm:p-6"
         >
           <DialogTitle className="text-start">{t.search}</DialogTitle>
-          <Discovery close={() => show(false)} />
+          <div className="min-w-0" ref={searchPanel}>
+            <Discovery close={() => show(false)} />
+          </div>
         </DialogContent>
       </Dialog>
     </>

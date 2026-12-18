@@ -2,13 +2,9 @@
 @import "tw-animate-css";
 @import "@fontsource-variable/dm-sans";
 @import "@fontsource-variable/noto-sans-arabic";
-@import "@fontsource/italiana";
 @import "@fontsource/cormorant-garamond/500.css";
 @import "@fontsource/cormorant-garamond/500-italic.css";
- /* black */
-:root { 
-
-
+:root {
   --background: #ffffff;
   --foreground: #111111;
   --primary: #111111;
@@ -41,7 +37,6 @@
 
   --font-sans: "DM Sans Variable", "Noto Sans Arabic Variable", sans-serif;
   --font-serif: "Cormorant Garamond", "Noto Sans Arabic Variable", serif;
-  --font-logo: "Italiana", serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
@@ -63,10 +58,7 @@
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 0.25rem);
 }
-  
 
-
-/* ++++++++++++++++++++++++++++++ */
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -143,6 +135,73 @@
   width: calc((100% - var(--spacing) * 3) / 2);
 }
 
+@keyframes breathe {
+  50% {
+    opacity: 0.68;
+  }
+}
+@keyframes results-in {
+  from {
+    opacity: 0.78;
+  }
+}
+header nav a {
+  padding-block: 0.8rem;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.45em;
+  transition: text-decoration-color 180ms;
+}
+header nav a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+:where(a, button):active {
+  opacity: 0.86;
+}
+:is(input, textarea):enabled:hover {
+  border-color: var(--muted-foreground);
+}
+.product-image {
+  opacity: 0;
+  transition:
+    opacity 240ms,
+    scale 360ms;
+}
+.product-image[data-loaded="true"] {
+  opacity: 1;
+}
+.product-card h3 {
+  text-decoration: underline transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 180ms;
+}
+.product-card:focus-within h3 {
+  text-decoration-color: currentColor;
+}
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover h3 {
+    text-decoration-color: currentColor;
+  }
+  .product-card:not(:hover, :focus-within) .quick-view {
+    opacity: 0.65;
+  }
+  .gallery-zoom:hover .lucide-expand {
+    background: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .product-card:hover .product-image {
+    scale: 1.03;
+  }
+  a :is(.lucide-arrow-right, .lucide-arrow-up-right) {
+    transition: translate 180ms;
+  }
+  a:hover :is(.lucide-arrow-right, .lucide-arrow-up-right) {
+    translate: 3px;
+  }
+  a:dir(rtl):hover :is(.lucide-arrow-right, .lucide-arrow-up-right) {
+    translate: -3px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

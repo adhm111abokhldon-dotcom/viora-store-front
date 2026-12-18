@@ -108,7 +108,7 @@ export default function Store({
                 <h1>{title}</h1>
               ))}
             {info ? (
-              <div className="max-w-2xl space-y-6 border-s-4 border-primary bg-secondary p-6 leading-8 lg:p-10">
+              <div className="max-w-2xl space-y-6 border-y py-7 leading-8 text-pretty md:text-lg [&_p]:max-w-prose">
                 <p>
                   {
                     t[
@@ -120,7 +120,9 @@ export default function Store({
                     ]
                   }
                 </p>
-                {route === "shipping" && <p>{t.fee}</p>}
+                {route === "shipping" && (
+                  <p className="bg-muted p-4 text-base font-medium">{t.fee}</p>
+                )}
                 {route === "about" ? (
                   <Button asChild className="cta">
                     <Link href="/collections">{t.shop}</Link>
@@ -132,6 +134,19 @@ export default function Store({
                 ) : (
                   <p>{t.offline}</p>
                 )}
+                <nav className="flex flex-wrap gap-x-6 border-t pt-4 text-sm font-medium underline underline-offset-4">
+                  {(["about", "shipping", "contact"] as const)
+                    .filter((key) => key !== route)
+                    .map((key) => (
+                      <Link
+                        className="flex min-h-11 items-center hover:text-muted-foreground"
+                        key={key}
+                        href={"/" + key}
+                      >
+                        {t[key]}
+                      </Link>
+                    ))}
+                </nav>
               </div>
             ) : !items ? (
               <Retry />

@@ -12,6 +12,19 @@ import {
 import { useShop } from "./shop";
 import { Button } from "./ui/button";
 
+function imageSizes(src: string) {
+  return src === "/ritual.png"
+    ? "(min-width:768px) 55vw, 390px"
+    : "(min-width:1660px) 55vw, (min-width:640px) 920px, 650px";
+}
+function imageClass(src: string) {
+  return (
+    "object-cover rtl:-scale-x-100 " +
+    (src === "/beauty.png"
+      ? "object-[78%_42%] sm:object-[84%_42%]"
+      : "object-center")
+  );
+}
 function campaigns({ t, merch }: ReturnType<typeof useShop>) {
   const slides = [
     {
@@ -68,6 +81,8 @@ export function Campaigns() {
   const start = useRef<{ x: number; y: number } | null>(null);
   const current = index % count,
     slide = slides[current];
+  const [visibleImage, setVisibleImage] = useState(slide.image);
+  const [loaded, setLoaded] = useState(slide.image);
   const direction = lang === "ar" ? -1 : 1;
   function move(step: number) {
     setIndex((current + step + count) % count);
@@ -141,23 +156,40 @@ export function Campaigns() {
       }}
     >
       <div className="absolute inset-y-0 end-0 -z-10 w-[46%] sm:w-1/2 lg:w-[55%]">
+        {visibleImage !== slide.image && (
+          <Image
+            key={visibleImage}
+            src={visibleImage}
+            alt=""
+            fill
+            sizes={imageSizes(visibleImage)}
+            className={imageClass(visibleImage)}
+          />
+        )}
         <Image
           key={slide.image}
           src={slide.image}
           alt=""
           fill
           preload={current === 0}
-          sizes={
-            slide.image === "/ritual.png"
-              ? "(min-width:768px) 55vw, 390px"
-              : "(min-width:1660px) 55vw, (min-width:640px) 920px, 650px"
-          }
+          sizes={imageSizes(slide.image)}
           className={
-            "object-cover motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500 rtl:-scale-x-100 " +
-            (current === 0
-              ? "object-[78%_42%] sm:object-[84%_42%]"
-              : "object-center")
+            imageClass(slide.image) +
+            " transition-opacity duration-300 " +
+            (slide.image === visibleImage || slide.image === loaded
+              ? "opacity-100"
+              : "opacity-0")
           }
+          onLoad={(e) => {
+            if (!e.currentTarget.isConnected) return;
+            setLoaded(slide.image);
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+              setVisibleImage(slide.image);
+          }}
+          onTransitionEnd={() => setVisibleImage(slide.image)}
+          onError={(e) => {
+            e.currentTarget.hidden = true;
+          }}
         />
       </div>
       <div className="wrap">
@@ -179,9 +211,9 @@ export function Campaigns() {
             </Link>
           </Button>
           {count > 1 && (
-            <div className="mt-2 -ms-2 flex items-center text-wine sm:mt-4 [&_button]:grid [&_button]:h-11 [&_button]:place-items-center [&_button]:rounded-full [&_button]:hover:bg-background/60 [&_svg]:size-4">
+            <div className="mt-2 -ms-2 flex items-center text-wine sm:mt-4 [&_button]:transition-colors [&_button]:grid [&_button]:h-11 [&_button]:place-items-center [&_button]:rounded-full [&_button]:hover:bg-background/60 [&_svg]:size-4">
               <button
-                className="w-9 sm:w-11"
+                className="w-11"
                 aria-label={t.previous}
                 onClick={() => move(-1)}
               >
@@ -197,14 +229,14 @@ export function Campaigns() {
                 >
                   <span
                     className={
-                      "rounded-full bg-primary transition-all " +
-                      (current === i ? "h-1.5 w-5" : "size-1.5 opacity-45")
+                      "rounded-full bg-primary h-1.5 w-5 transition-[scale,opacity] " +
+                      (current === i ? "scale-x-100" : "scale-x-30 opacity-45")
                     }
                   />
                 </button>
               ))}
               <button
-                className="w-9 sm:w-11"
+                className="w-11"
                 aria-label={t.next}
                 onClick={() => move(1)}
               >

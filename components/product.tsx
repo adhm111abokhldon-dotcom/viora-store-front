@@ -36,13 +36,20 @@ import { ProductContent } from "./product-content";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 export function Price({ p, className }: { p: Product; className?: string }) {
   const percent = discount(p.discountPercentage);
-  const amount = <bdi className={className}>{usd(cents(p))}</bdi>;
+  const amount = (
+    <bdi
+      dir="ltr"
+      className={className ?? "font-semibold text-foreground tabular-nums"}
+    >
+      {usd(cents(p))}
+    </bdi>
+  );
   if (!percent) return amount;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
       {amount}
       <del className="text-xs text-muted-foreground">
-        <bdi>{usd(regularCents(p))}</bdi>
+        <bdi dir="ltr">{usd(regularCents(p))}</bdi>
       </del>
       <bdi
         dir="ltr"
@@ -68,6 +75,7 @@ export function Photo({
 }) {
   const { t } = useShop();
   const src = p.images[index];
+  const [loaded, reveal] = useState("");
   const [failed, fail] = useState("");
   return (
     <span
@@ -78,6 +86,7 @@ export function Photo({
     >
       {src && failed !== src ? (
         <Image
+          key={src}
           fill
           src={src}
           alt={p.name}
@@ -89,12 +98,14 @@ export function Photo({
                 ? "(max-width: 768px) 100vw, 55vw"
                 : "(max-width: 640px) 50vw, (max-width: 1023px) 225px, (min-width: 1280px) 20vw, 25vw"
           }
-          className="object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
+          className="product-image object-contain mix-blend-multiply"
+          data-loaded={loaded === src}
+          onLoad={() => reveal(src)}
           onError={() => fail(src)}
         />
       ) : (
         <span className="flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
-          <ImageOff className="size-5" />
+          <ImageOff aria-label={t.photo} className="size-5" />
           {(large || card) && t.photo}
         </span>
       )}
@@ -126,7 +137,9 @@ export function Quantity({
       >
         <Minus />
       </Button>
-      {value}
+      <span aria-live="polite" className="min-w-4 text-center tabular-nums">
+        {value}
+      </span>
       <Button
         type="button"
         variant="ghost"
@@ -175,6 +188,7 @@ function Buy({
   return (
     <Button
       className="min-h-12 min-w-0 grow gap-1 whitespace-normal px-2! md:gap-2"
+      aria-busy={!ready}
       variant={inCart ? "secondary" : "default"}
       disabled={inCart || !p.isAvailable || !ready || !items}
       onClick={() => {
@@ -195,7 +209,7 @@ function Buy({
             />
           )}
           {p.isAvailable ? t.add : t.sold}
-          {sticky && n === 1 && (
+          {sticky && n === 1 && !discount(p.discountPercentage) && (
             <bdi aria-hidden="true" className="md:hidden">
               {usd(cents(p))}
             </bdi>
@@ -222,7 +236,7 @@ function QuickView({ p }: { p: Product }) {
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="absolute end-2 top-2 size-11 rounded-full bg-background shadow-sm hover:bg-accent"
+          className="quick-view absolute end-2 top-2 size-11 rounded-full bg-background shadow-sm hover:bg-accent"
           aria-label={t.quick + " · " + p.name}
           title={t.quick}
         >
@@ -259,7 +273,7 @@ function QuickView({ p }: { p: Product }) {
           {p.category && (
             <Badge variant="secondary">{categoryLabel(t, p.category)}</Badge>
           )}
-          {!inCart && <Quantity value={qty} change={setQty} />}
+          {!inCart && p.isAvailable && <Quantity value={qty} change={setQty} />}
           <div className="flex">
             <Buy p={p} n={qty} done={() => setOpen(false)} />
           </div>
@@ -397,25 +411,21 @@ function ProductCards({
     <Card
       key={p.id}
       className={
-        "min-w-0 gap-2 rounded-none border-0 bg-transparent py-0 shadow-none " +
+        "product-card min-w-0 gap-2 rounded-none border-0 bg-transparent py-0 shadow-none " +
         (rail === "home"
-          ? "w-[calc(46%_-_12px)] sm:w-[calc(31%_-_12px)] lg:w-[calc(23%_-_20px)] xl:w-[calc(21.5%_-_20px)] transition-colors hover:text-primary [&_button]:active:scale-[.98]"
+          ? "w-[calc(46%_-_12px)] sm:w-[calc(31%_-_12px)] lg:w-[calc(23%_-_20px)] xl:w-[calc(21.5%_-_20px)]"
           : rail
             ? "shelf-item shrink-0 snap-start sm:w-56 lg:w-auto lg:min-w-0"
             : "")
       }
     >
       <div className="relative">
-        <Link className="group block" href={productUrl(p)} aria-label={p.name}>
+        <Link className="block" href={productUrl(p)} aria-label={p.name}>
           <Photo p={p} card />
         </Link>
         <QuickView p={p} />
       </div>
-      <Link
-        className="grow space-y-1 pt-1 hover:underline"
-        title={p.name}
-        href={productUrl(p)}
-      >
+      <Link className="grow space-y-1 pt-1" title={p.name} href={productUrl(p)}>
         <div className="flex min-h-5 items-center justify-between gap-1">
           <span className="eyebrow truncate">{p.brand}</span>
           {p.size &&
@@ -507,7 +517,7 @@ function Gallery({ p }: { p: Product }) {
           onKeyDown={navigate}
           disabled={!p.images.length}
           aria-label={t.zoom}
-          className="relative block w-full enabled:cursor-zoom-in"
+          className="gallery-zoom relative block w-full touch-pan-y touch-pinch-zoom enabled:cursor-zoom-in"
         >
           <Photo p={p} index={index} large />
           {!!p.images.length && (
@@ -517,7 +527,7 @@ function Gallery({ p }: { p: Product }) {
         <DialogContent
           closeLabel={t.close}
           onKeyDown={navigate}
-          className="max-h-9/10 overflow-auto p-4 sm:max-w-3xl [&_[data-slot=dialog-close]]:grid [&_[data-slot=dialog-close]]:size-11 [&_[data-slot=dialog-close]]:place-items-center"
+          className="max-h-9/10 overflow-auto p-4 sm:max-w-3xl"
           aria-describedby={undefined}
         >
           <DialogTitle className="flex min-h-11 items-center pe-12 text-start wrap-anywhere">
@@ -584,7 +594,7 @@ function Gallery({ p }: { p: Product }) {
                 key={src + i}
                 aria-pressed={i === index}
                 aria-label={p.name + " " + (i + 1)}
-                className="w-14 shrink-0 rounded-md border bg-muted p-1 aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary/30"
+                className="w-14 shrink-0 rounded-md border transition-colors hover:border-primary/60 bg-muted p-1 aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary/30"
                 onClick={() => select(i)}
               >
                 <Photo p={p} index={i} thumbnail />
@@ -629,10 +639,15 @@ function Purchase({ p }: { p: Product }) {
         className={
           "flex items-center gap-3 " +
           (sticky
-            ? "max-md:purchase-bar max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:shadow-lift"
+            ? "max-md:flex-wrap max-md:purchase-bar max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:shadow-lift"
             : "")
         }
       >
+        {sticky && n === 1 && !!discount(p.discountPercentage) && (
+          <div className="w-full md:hidden">
+            <Price p={p} />
+          </div>
+        )}
         {canAdd && <Quantity value={n} change={set} />}
         <Buy p={p} n={n} sticky={sticky} />
       </div>

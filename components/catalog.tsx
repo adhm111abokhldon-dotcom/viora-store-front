@@ -41,6 +41,12 @@ export function SearchBox({
   run?: (q: string) => void;
 }) {
   const { t } = useShop();
+  const input = useRef<HTMLInputElement>(null);
+  const [value, setValue] = useState(initial);
+  function update(value: string) {
+    setValue(value);
+    onQuery?.(value);
+  }
   return (
     <form
       action="/search"
@@ -60,10 +66,34 @@ export function SearchBox({
         name="q"
         aria-label={t.search}
         placeholder={t.find}
-        defaultValue={initial}
-        onChange={(e) => onQuery?.(e.target.value)}
+        ref={input}
+        value={value}
+        enterKeyHint="search"
+        autoComplete="off"
+        onChange={(e) => update(e.target.value)}
       />
-      <Button variant="ghost" size="icon" aria-label={t.search}>
+      {value && (
+        <Button
+          type="button"
+          className="size-11"
+          variant="ghost"
+          size="icon"
+          aria-label={t.clearSearch}
+          onClick={() => {
+            update("");
+            run?.("");
+            input.current?.focus();
+          }}
+        >
+          <X />
+        </Button>
+      )}
+      <Button
+        className="size-11"
+        variant="ghost"
+        size="icon"
+        aria-label={t.search}
+      >
         <Search />
       </Button>
     </form>
@@ -120,7 +150,12 @@ export function Catalog({ brand }: { brand?: string }) {
     if (page === slice.page) return;
     set("page", page === 1 ? "" : String(page));
     heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: "start" });
+    heading.current?.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   }
   const chips = [
     ["q", q],
@@ -213,15 +248,15 @@ export function Catalog({ brand }: { brand?: string }) {
             closeLabel={t.close}
             side="bottom"
             aria-describedby={undefined}
-            className="mx-auto max-h-9/10 max-w-xl gap-5 overflow-auto rounded-t-xl p-6"
+            className="mx-auto max-h-9/10 max-w-xl gap-5 overflow-auto rounded-t-xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] [&>*]:shrink-0"
           >
             <SheetTitle className="text-start">{t.filters}</SheetTitle>
             {controls}
-            <Button variant="link" onClick={clear}>
+            <Button className="h-11" variant="link" onClick={clear}>
               {t.clear}
             </Button>
             <SheetClose asChild>
-              <Button className="cta">
+              <Button className="cta sticky bottom-0">
                 {t.show} ({results.length})
               </Button>
             </SheetClose>
@@ -232,18 +267,23 @@ export function Catalog({ brand }: { brand?: string }) {
       <div
         ref={heading}
         tabIndex={-1}
-        className="flex flex-wrap items-center gap-2 text-sm focus:outline-none"
+        className="flex flex-wrap items-center gap-2 text-sm rounded-sm"
       >
         <span role="status" className="me-auto font-semibold">
-          {t.result} ({slice.total})
-          {slice.totalPages > 1 &&
-            " · " + t.page + " " + slice.page + "/" + slice.totalPages}
+          <span
+            key={params.toString()}
+            className="inline-block motion-safe:animate-[results-in_180ms_ease-out]"
+          >
+            {t.result} ({slice.total})
+            {slice.totalPages > 1 &&
+              " · " + t.page + " " + slice.page + "/" + slice.totalPages}
+          </span>
         </span>
         {chips.map(([key, label]) => (
           <Button
             key={key}
             variant="secondary"
-            className="h-11 max-w-full rounded-full"
+            className="h-11 max-w-full rounded-full border border-transparent hover:border-primary/40"
             aria-label={t.remove + " " + label}
             onClick={() => set(key, "")}
           >
@@ -266,14 +306,18 @@ export function Catalog({ brand }: { brand?: string }) {
         <div className="space-y-4 bg-muted px-4 py-14 text-center">
           <SearchX className="mx-auto size-8" />
           <h2>{t.none}</h2>
-          <p>{t.trySearch}</p>
+          {!!items?.length && <p>{t.trySearch}</p>}
           {chips.length > 0 && (
             <Button className="me-2" variant="outline" onClick={clear}>
               {t.clear}
             </Button>
           )}
-          <Button asChild>
-            <Link href="/collections">{t.collections}</Link>
+          <Button asChild className="h-11">
+            {items?.length ? (
+              <Link href="/collections">{t.collections}</Link>
+            ) : (
+              <Link href="/contact">{t.contact}</Link>
+            )}
           </Button>
         </div>
       )}
