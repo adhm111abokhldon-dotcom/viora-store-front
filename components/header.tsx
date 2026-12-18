@@ -15,8 +15,8 @@ import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { Cart } from "./cart";
 import { matches } from "@/lib/merchandising";
-import { productUrl, cents, usd } from "@/lib/catalog";
-import { Photo } from "./product";
+import { categoryLabel, productUrl } from "@/lib/catalog";
+import { Photo, Price } from "./product";
 import { SearchBox } from "./catalog";
 export function Logo() {
   return (
@@ -79,7 +79,7 @@ function Discovery({ close }: { close: () => void }) {
                     {p.isAvailable ? t.available : t.sold}
                   </span>
                 </span>
-                <bdi className="text-sm font-semibold">{usd(cents(p))}</bdi>
+                <Price p={p} className="text-sm font-semibold" />
               </Link>
             ))}
             {!results.length && (
@@ -221,7 +221,9 @@ export function Header() {
               <div className="flex flex-wrap gap-2">
                 {merch.types.map((c) => (
                   <Button key={c} asChild variant="secondary" className="h-11">
-                    <Link href={"/collections?category=" + c}>{t[c]}</Link>
+                    <Link href={"/collections?category=" + c}>
+                      {categoryLabel(t, c)}
+                    </Link>
                   </Button>
                 ))}
               </div>

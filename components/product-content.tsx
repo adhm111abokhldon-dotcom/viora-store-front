@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Check } from "lucide-react";
-import type { Product } from "@/lib/catalog";
+import { categoryLabel, type Product } from "@/lib/catalog";
 import { useShop } from "./shop";
 import {
   Accordion,
@@ -82,7 +82,12 @@ export function ProductContent({ p }: { p: Product }) {
   );
   const links = [
     ...(p.category
-      ? [{ label: t[p.category], href: "/collections?category=" + p.category }]
+      ? [
+          {
+            label: categoryLabel(t, p.category),
+            href: "/collections?category=" + p.category,
+          },
+        ]
       : []),
     ...p.skinConcerns.map((c) => ({
       label: t[c],

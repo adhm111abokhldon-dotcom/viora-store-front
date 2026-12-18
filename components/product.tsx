@@ -16,7 +16,16 @@ import {
   Truck,
   MessageCircle,
 } from "lucide-react";
-import { Product, cents, usd, productUrl, brandSlug } from "@/lib/catalog";
+import {
+  categoryLabel,
+  Product,
+  cents,
+  regularCents,
+  discount,
+  usd,
+  productUrl,
+  brandSlug,
+} from "@/lib/catalog";
 import { relatedProducts } from "@/lib/merchandising";
 import { useShop } from "./shop";
 import { Button } from "./ui/button";
@@ -25,6 +34,25 @@ import { Card } from "./ui/card";
 import { BrowseRow } from "./browse-row";
 import { ProductContent } from "./product-content";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
+export function Price({ p, className }: { p: Product; className?: string }) {
+  const percent = discount(p.discountPercentage);
+  const amount = <bdi className={className}>{usd(cents(p))}</bdi>;
+  if (!percent) return amount;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      {amount}
+      <del className="text-xs text-muted-foreground">
+        <bdi>{usd(regularCents(p))}</bdi>
+      </del>
+      <bdi
+        dir="ltr"
+        className="rounded-sm bg-black px-1.5 py-0.5 text-xs font-semibold text-white"
+      >
+        -{percent}%
+      </bdi>
+    </span>
+  );
+}
 export function Photo({
   p,
   index = 0,
@@ -215,7 +243,7 @@ function QuickView({ p }: { p: Product }) {
             <bdi>{p.name}</bdi>
           </DialogTitle>
           <div className="flex flex-wrap items-center gap-3">
-            <bdi className="text-xl font-bold">{usd(cents(p))}</bdi>
+            <Price p={p} className="text-xl font-bold" />
             <Status p={p} />
             {p.size && (
               <bdi>
@@ -228,7 +256,9 @@ function QuickView({ p }: { p: Product }) {
               <bdi>{p.shortDescription}</bdi>
             </p>
           )}
-          {p.category && <Badge variant="secondary">{t[p.category]}</Badge>}
+          {p.category && (
+            <Badge variant="secondary">{categoryLabel(t, p.category)}</Badge>
+          )}
           {!inCart && <Quantity value={qty} change={setQty} />}
           <div className="flex">
             <Buy p={p} n={qty} done={() => setOpen(false)} />
@@ -405,7 +435,7 @@ function ProductCards({
         </h3>
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <bdi className="font-bold text-wine tabular-nums">{usd(cents(p))}</bdi>
+        <Price p={p} className="font-bold text-wine tabular-nums" />
         <Status p={p} />
       </div>
       <div className="flex">
@@ -629,9 +659,10 @@ export function Detail({ p }: { p: Product }) {
             <bdi>{p.name}</bdi>
           </h1>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <bdi className="text-2xl font-bold text-primary tabular-nums md:text-3xl">
-              {usd(cents(p))}
-            </bdi>
+            <Price
+              p={p}
+              className="text-2xl font-bold text-primary tabular-nums md:text-3xl"
+            />
             {p.size && (
               <bdi className="border-s ps-4 text-sm text-muted-foreground">
                 {p.size} {p.sizeUnit}

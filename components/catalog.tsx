@@ -13,7 +13,13 @@ import {
 } from "./ui/sheet";
 import { Search, SlidersHorizontal, SearchX, X } from "lucide-react";
 import Link from "next/link";
-import { cents, categories, concerns, brandSlug } from "@/lib/catalog";
+import {
+  categoryLabel,
+  cents,
+  categories,
+  concerns,
+  brandSlug,
+} from "@/lib/catalog";
 import { useShop } from "./shop";
 import { Grid } from "./product";
 import {
@@ -84,6 +90,7 @@ export function Catalog({ brand }: { brand?: string }) {
     selected = brand || params.get("brand");
   const category =
     categories.find((c) => params.get("category") === c) ??
+    merch.types.find((c) => params.get("category") === c) ??
     (params.get("group") === "bundles" ? "bundle" : undefined);
   const featured = params.get("featured") === "true",
     best = params.get("bestSeller") === "true";
@@ -118,7 +125,7 @@ export function Catalog({ brand }: { brand?: string }) {
   const chips = [
     ["q", q],
     ["brand", brand ? "" : selected],
-    ["category", category && t[category]],
+    ["category", category && categoryLabel(t, category)],
     ["concern", concern && t[concern]],
     ["stock", stock && (stock === "in" ? t.available : t.sold)],
     ["featured", featured && t.featured],
@@ -170,7 +177,7 @@ export function Catalog({ brand }: { brand?: string }) {
       {!!merch.types.length &&
         filter("category", t.category, [
           ["all", t.allCategories],
-          ...merch.types.map((c) => [c, t[c]]),
+          ...merch.types.map((c) => [c, categoryLabel(t, c)]),
         ])}
       {!!merch.active.length &&
         filter("concern", t.skin, [

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight, MessageCircle, RefreshCw } from "lucide-react";
 import { BrowseRow } from "./browse-row";
 import { Campaigns } from "./campaigns";
-import { brandSlug } from "@/lib/catalog";
+import { categoryLabel, brandSlug } from "@/lib/catalog";
 import { useShop } from "./shop";
 import { Button } from "./ui/button";
 import { Photo, ProductShelf } from "./product";
@@ -43,7 +43,7 @@ function Categories() {
                 <ArrowUpRight className="rtl:-scale-x-100" />
               )}
             </span>
-            {t[c]}
+            {categoryLabel(t, c)}
           </Link>
         );
       })}

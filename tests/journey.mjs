@@ -22,6 +22,8 @@ const products = Array.from({ length: 26 }, (_, id) => ({
         seoDescription: "English summary",
       }
     : {}),
+  ...(id === 4 ? { category: "acne-cleanser" } : {}),
+  ...(id === 6 ? { category: "legacy-care" } : {}),
   ...(id === 2 ? { category: "bundle", isBestSeller: true } : {}),
 }));
 let offline = false;
@@ -80,7 +82,8 @@ try {
     }
   }
   for (const width of [390, 1366]) {
-    products[1].defaultSalePrice = "12.75";
+    products[1].defaultSalePrice = "25.50";
+    products[1].discountPercentage = 50;
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     page.setDefaultTimeout(5000);
     page.on("pageerror", (e) => console.error(e.message));
@@ -114,6 +117,22 @@ try {
       await page.getByRole("button", { name: /Show results/ }).click();
     await page.waitForURL("**/*category=eye-care*concern=hydration*");
     assert.equal(await page.locator("[data-slot=card]").count(), 1);
+    const discounted = page.locator("main [data-slot=card]").first();
+    await discounted.getByText("-50%", { exact: true }).waitFor();
+    await discounted.locator("del").getByText("$25.50").waitFor();
+    await discounted.locator("button[title]").click();
+    await page
+      .getByRole("dialog")
+      .getByText("$12.75", { exact: true })
+      .waitFor();
+    await page.getByRole("dialog").getByText("-50%", { exact: true }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.goto(origin + "/products/item-3");
+    await page
+      .locator("main [data-slot=card]")
+      .getByText("-50%", { exact: true })
+      .first()
+      .waitFor();
     await page.goto(origin + "/products/item-1");
     assert.equal(await page.title(), "English title");
     assert.equal(
@@ -147,6 +166,12 @@ try {
         .waitFor();
       await page.goto(origin + "/products/item-1");
       assert.equal(await page.title(), title);
+      await page
+        .locator("main del")
+        .getByText("$25.50", { exact: true })
+        .first()
+        .waitFor();
+      await page.getByText("-50%", { exact: true }).first().waitFor();
       assert.equal(await page.locator("main h1").innerText(), name);
       await fits();
       await page.goto(origin + "/cart");
@@ -170,7 +195,16 @@ try {
         "Beirut",
       ),
     );
-    products[1].defaultSalePrice = "14.00";
+    products[1].discountPercentage = 25;
+    await click("Send order on WhatsApp");
+    await page.getByText("USD $38.26").waitFor();
+    assert(!target);
+    products[1].discountPercentage = null;
+    await click("Send order on WhatsApp");
+    await page.getByText("USD $51.00").waitFor();
+    assert(!target);
+    products[1].defaultSalePrice = "28.00";
+    products[1].discountPercentage = 50;
     await click("Send order on WhatsApp");
     await page.getByText("USD $28.00").waitFor();
     assert(!target);
@@ -184,6 +218,8 @@ try {
     await page.getByText("USD $28.00").waitFor();
     await click("Remove");
     await page.getByText("Your cart is empty").waitFor();
+    products[1].defaultSalePrice = "14.00";
+    products[1].discountPercentage = null;
     await page.goto(origin + "/collections?brand=A&sort=low");
     await page.locator("[data-slot=card]").first().waitFor();
     assert.equal(await page.locator("[data-slot=card]").count(), 12);
@@ -445,6 +481,32 @@ async function homeJourneys(browser, origin, products) {
     .getByText(/12\.75|25\.50/)
     .first()
     .waitFor();
+  for (const [lang, label] of [
+    ["ar", "غسول لحب الشباب"],
+    ["en", "Acne cleanser"],
+  ]) {
+    await page
+      .context()
+      .addCookies([{ name: "language", value: lang, url: origin }]);
+    await page.goto(origin);
+    await page
+      .locator("#categories")
+      .getByText("legacy care", { exact: true })
+      .waitFor();
+    await page.locator("#categories").getByText(label, { exact: true }).click();
+    await page.waitForURL("**/collections?category=acne-cleanser");
+    await page
+      .locator('main [data-slot=card] a[href="/products/item-4"]')
+      .first()
+      .waitFor();
+    assert.equal(await page.locator("main [data-slot=card]").count(), 1);
+    await page.locator("main button[title]").first().click();
+    await dialog.getByText(label, { exact: true }).waitFor();
+    await page.goto(origin + "/products/item-4");
+    await page
+      .locator('main a[href="/collections?category=acne-cleanser"]')
+      .waitFor();
+  }
   products[1].isFeatured = false;
   products[2].isBestSeller = false;
   products[2].category = null;

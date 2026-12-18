@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { Lang } from "./copy";
-import { Product, cents, categories, concerns } from "./catalog";
+import { Product, cents, discount, concerns } from "./catalog";
 const base =
   process.env.VIORA_API_URL?.replace(/\/$/, "") ??
   "https://viora-store-backend.onrender.com/api";
@@ -41,6 +41,7 @@ function parse(p: PublicProduct): Product {
     slug,
     name,
     brand: brand ?? null,
+    discountPercentage: discount(p.discountPercentage),
     defaultSalePrice,
     isAvailable,
     size: size ?? null,
@@ -53,7 +54,12 @@ function parse(p: PublicProduct): Product {
     createdAt: createdAt ?? "",
     productNumber: p.productNumber,
     updatedAt: p.updatedAt,
-    category: categories.find((c) => c === p.category) ?? null,
+    category:
+      typeof p.category === "string" &&
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.category) &&
+      p.category.length <= 32
+        ? p.category
+        : null,
     skinConcerns: concerns.filter(
       (c) => Array.isArray(p.skinConcerns) && p.skinConcerns.includes(c),
     ),

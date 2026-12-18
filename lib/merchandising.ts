@@ -29,7 +29,11 @@ export function merchandise(items: Product[]) {
   const active = concerns.filter((c) =>
     items.some((p) => p.skinConcerns.includes(c)),
   );
-  const types = categories.filter((c) => items.some((p) => p.category === c));
+  const present = new Set(
+    items.flatMap((p) => (p.category ? [p.category] : [])),
+  );
+  const known = categories.filter((c) => present.delete(c));
+  const types = [...known, ...Array.from(present).sort()];
   const latest = items
     .filter(
       (p) =>

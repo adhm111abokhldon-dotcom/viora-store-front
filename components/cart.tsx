@@ -10,7 +10,7 @@ import {
 import { useState, FormEvent } from "react";
 import { productUrl, cents, usd } from "@/lib/catalog";
 import { useShop } from "./shop";
-import { Photo, Quantity } from "./product";
+import { Photo, Quantity, Price } from "./product";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
@@ -150,7 +150,7 @@ export function Cart({
                 className="text-sm text-muted-foreground rtl:text-right"
               >
                 {qty} × {price !== cents(p) && <del>{usd(price)}</del>}{" "}
-                <bdi>{usd(cents(p))}</bdi>
+                <Price p={p} />
               </p>
             )}
             {!p?.isAvailable && (
