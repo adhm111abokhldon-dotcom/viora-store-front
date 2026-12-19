@@ -55,7 +55,9 @@ export function Cart({
   if (!items)
     return (
       <>
-        <p role="alert">{t.error}</p>
+        <p role="alert" className="text-destructive">
+          {t.error}
+        </p>
         <Button onClick={() => location.reload()}>{t.retry}</Button>
       </>
     );
@@ -120,7 +122,7 @@ export function Cart({
       {changed && !warning && (
         <p
           role="alert"
-          className="rounded-md bg-accent p-3 text-sm font-semibold"
+          className="rounded-md bg-neutral-hover p-3 text-sm font-semibold"
         >
           {t.change}
         </p>
@@ -186,7 +188,7 @@ export function Cart({
                 <Button
                   variant="link"
                   aria-description={p?.name || slug}
-                  className="h-11 px-1! text-muted-foreground hover:text-foreground"
+                  className="px-1! text-muted-foreground hover:text-foreground"
                   onClick={() => update(id, 0)}
                 >
                   <Trash2 />
@@ -223,7 +225,7 @@ export function Cart({
         <Button
           variant="outline"
           asChild
-          className="h-11 w-full"
+          className="w-full"
           onClick={() => open(false)}
         >
           <Link href="/cart">{t.view}</Link>
@@ -261,7 +263,7 @@ export function Cart({
               <Input
                 id={k}
                 name={k}
-                className="h-12 shadow-none"
+                className="h-12"
                 placeholder={k === "address" ? t.addressHint : undefined}
                 type={k === "phone" ? "tel" : "text"}
                 inputMode={k === "phone" ? "tel" : "text"}

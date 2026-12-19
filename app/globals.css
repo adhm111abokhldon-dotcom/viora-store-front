@@ -12,8 +12,10 @@
   --secondary: #f3f3f3;
   --muted: #f6f6f6;
   --muted-foreground: #686868;
-  --accent: #e8e8e8;
-  --accent-foreground: #111111;
+  --neutral-hover: #e8e8e8;
+  --accent: #a33659;
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--background));
+  --accent-foreground: #ffffff;
   --border: #dddddd;
   --sale: #b3262d;
   --sale-foreground: #ffffff;
@@ -23,8 +25,8 @@
   --radius: 0.25rem;
   --popover: var(--background);
   --popover-foreground: var(--foreground);
-  --input: var(--border);
-  --ring: var(--foreground);
+  --input: #909090;
+  --ring: var(--accent);
 }
 
 @theme inline {
@@ -51,6 +53,8 @@
   --color-secondary: var(--secondary);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-neutral-hover: var(--neutral-hover);
+  --color-accent-soft: var(--accent-soft);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
@@ -85,7 +89,7 @@
     @apply cursor-pointer;
   }
   nav a {
-    @apply transition-colors duration-200 hover:text-accent-foreground;
+    @apply transition-colors duration-200 hover:text-foreground;
   }
   :lang(ar) h1,
   :lang(ar) h2 {
@@ -99,7 +103,7 @@
   @apply mx-auto w-full max-w-store px-4 sm:px-8 lg:px-14 xl:px-18;
 }
 @utility eyebrow {
-  @apply text-xs font-semibold tracking-widest text-accent-foreground uppercase rtl:tracking-normal;
+  @apply text-xs font-semibold tracking-widest text-foreground uppercase rtl:tracking-normal;
 }
 @utility cta {
   @apply min-h-12! rounded-md! px-5! font-semibold! md:px-7!;
@@ -120,6 +124,9 @@
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+  footer :focus-visible {
+    @apply outline-on-wine;
   }
   :lang(ar) {
     letter-spacing: normal;
@@ -159,12 +166,12 @@ header nav a {
   transition: text-decoration-color 180ms;
 }
 header nav a:is(:hover, :focus-visible) {
-  text-decoration-color: currentColor;
+  text-decoration-color: var(--accent);
 }
 :where(a, button):active {
   opacity: 0.86;
 }
-:is(input, textarea):enabled:hover {
+:is(input, textarea, [data-slot="select-trigger"]):enabled:hover:where(:not(:focus, [aria-invalid="true"], [data-state="open"])) {
   border-color: var(--muted-foreground);
 }
 .product-image {
@@ -192,7 +199,7 @@ header nav a:is(:hover, :focus-visible) {
     opacity: 0.65;
   }
   .gallery-zoom:hover .lucide-expand {
-    background: var(--accent);
+    background: var(--neutral-hover);
   }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {

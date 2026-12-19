@@ -51,7 +51,7 @@ export function SearchBox({
     <form
       action="/search"
       role="search"
-      className="flex items-center rounded-md border bg-background px-2 focus-within:ring-2 focus-within:ring-ring"
+      className="flex items-center rounded-md border border-input bg-background px-2 focus-within:ring-2 focus-within:ring-ring"
       onSubmit={
         run
           ? (e) => {
@@ -62,7 +62,7 @@ export function SearchBox({
       }
     >
       <Input
-        className="h-11 border-0 shadow-none focus-visible:ring-0"
+        className="border-0 focus-visible:ring-0"
         name="q"
         aria-label={t.search}
         placeholder={t.find}
@@ -75,7 +75,6 @@ export function SearchBox({
       {value && (
         <Button
           type="button"
-          className="size-11"
           variant="ghost"
           size="icon"
           aria-label={t.clearSearch}
@@ -85,16 +84,11 @@ export function SearchBox({
             input.current?.focus();
           }}
         >
-          <X />
+          <X className="size-5" />
         </Button>
       )}
-      <Button
-        className="size-11"
-        variant="ghost"
-        size="icon"
-        aria-label={t.search}
-      >
-        <Search />
+      <Button variant="ghost" size="icon" aria-label={t.search}>
+        <Search className="size-5" />
       </Button>
     </form>
   );
@@ -178,10 +172,7 @@ export function Catalog({ brand }: { brand?: string }) {
         }
         onValueChange={(v) => set(key, v)}
       >
-        <SelectTrigger
-          aria-label={label}
-          className="w-full min-w-0 data-[size=default]:h-11"
-        >
+        <SelectTrigger aria-label={label} className="w-full min-w-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -238,8 +229,8 @@ export function Catalog({ brand }: { brand?: string }) {
         </div>
         <Sheet open={open} onOpenChange={toggle}>
           <SheetTrigger asChild>
-            <Button variant="outline" className="h-11 lg:hidden">
-              <SlidersHorizontal />
+            <Button variant="outline" className="lg:hidden">
+              <SlidersHorizontal className="size-5" />
               {t.filters}
               {count > 0 && " (" + count + ")"}
             </Button>
@@ -252,7 +243,7 @@ export function Catalog({ brand }: { brand?: string }) {
           >
             <SheetTitle className="text-start">{t.filters}</SheetTitle>
             {controls}
-            <Button className="h-11" variant="link" onClick={clear}>
+            <Button variant="link" onClick={clear}>
               {t.clear}
             </Button>
             <SheetClose asChild>
@@ -283,7 +274,7 @@ export function Catalog({ brand }: { brand?: string }) {
           <Button
             key={key}
             variant="secondary"
-            className="h-11 max-w-full rounded-full border border-transparent hover:border-primary/40"
+            className="max-w-full rounded-full border border-transparent hover:border-primary/40"
             aria-label={t.remove + " " + label}
             onClick={() => set(key, "")}
           >
@@ -292,7 +283,7 @@ export function Catalog({ brand }: { brand?: string }) {
           </Button>
         ))}
         {(chips.length > 1 || order) && (
-          <Button variant="link" className="h-11" onClick={clear}>
+          <Button variant="link" onClick={clear}>
             {t.clearAll}
           </Button>
         )}
@@ -312,7 +303,7 @@ export function Catalog({ brand }: { brand?: string }) {
               {t.clear}
             </Button>
           )}
-          <Button asChild className="h-11">
+          <Button asChild>
             {items?.length ? (
               <Link href="/collections">{t.collections}</Link>
             ) : (

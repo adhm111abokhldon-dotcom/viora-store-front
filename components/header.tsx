@@ -84,7 +84,7 @@ function Discovery({ close }: { close: () => void }) {
                 onClick={close}
                 href={productUrl(p)}
                 key={p.id}
-                className="flex items-center gap-3 rounded-sm p-2 transition-colors hover:bg-secondary focus-visible:bg-secondary active:bg-accent [&>span:last-child]:max-w-20 sm:[&>span:last-child]:max-w-none"
+                className="flex items-center gap-3 rounded-sm p-2 transition-colors hover:bg-secondary focus-visible:bg-accent-soft active:bg-neutral-hover [&>span:last-child]:max-w-20 sm:[&>span:last-child]:max-w-none"
               >
                 <span className="w-14 shrink-0">
                   <Photo p={p} thumbnail />
@@ -94,7 +94,13 @@ function Discovery({ close }: { close: () => void }) {
                   <span className="line-clamp-2 text-sm font-medium wrap-anywhere">
                     <bdi>{p.name}</bdi>
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span
+                    className={
+                      p.isAvailable
+                        ? "text-xs text-success"
+                        : "text-xs text-muted-foreground"
+                    }
+                  >
                     {p.isAvailable ? t.available : t.sold}
                   </span>
                 </span>
@@ -107,7 +113,7 @@ function Discovery({ close }: { close: () => void }) {
               </p>
             )}
           </div>
-          <Button asChild className="h-11">
+          <Button asChild>
             <Link
               href={
                 searching
@@ -123,7 +129,9 @@ function Discovery({ close }: { close: () => void }) {
         </>
       ) : (
         <>
-          <p role="alert">{t.error}</p>
+          <p role="alert" className="text-destructive">
+            {t.error}
+          </p>
           <Button onClick={() => location.reload()}>{t.retry}</Button>
         </>
       )}
@@ -143,7 +151,7 @@ export function Header() {
   const language = (
     <Button
       variant="ghost"
-      className="h-11 px-2"
+      className="px-2 max-lg:min-w-11 max-lg:px-0! max-lg:text-xs"
       onClick={() => {
         document.cookie =
           "language=" +
@@ -152,7 +160,7 @@ export function Header() {
         location.reload();
       }}
     >
-      <Globe2 />
+      <Globe2 className="hidden lg:block" />
       {t.language}
     </Button>
   );
@@ -182,18 +190,18 @@ export function Header() {
         <span aria-hidden="true" className="h-px w-6 bg-white/40 sm:w-12" />
       </div>
       <header className="sticky top-0 z-30 border-b bg-background">
-        <div className="wrap flex h-16 items-center justify-between gap-2 lg:h-header">
+        <div className="wrap flex h-16 items-center justify-between gap-2 max-[360px]:gap-0 max-[360px]:px-2 lg:h-header">
           <div className="flex flex-1 lg:hidden">
             <Button
               size="icon"
-              className="size-11"
               variant="ghost"
               ref={menuTrigger}
               aria-label={t.menu}
               onClick={() => toggle(true)}
             >
-              <Menu className="size-6" />
+              <Menu className="size-5" />
             </Button>
+            {language}
           </div>
           <Logo />
           <nav className="hidden items-center gap-4 text-sm font-semibold lg:flex xl:gap-6 2xl:gap-8">
@@ -203,7 +211,7 @@ export function Header() {
             <div className="hidden lg:block">{language}</div>
             <Button
               variant="ghost"
-              className="size-11 xl:w-60 xl:justify-start xl:rounded-full xl:bg-muted xl:px-4! xl:text-muted-foreground"
+              className="xl:w-60 xl:justify-start xl:rounded-full xl:bg-muted xl:px-4! xl:text-muted-foreground"
               size="icon"
               ref={searchTrigger}
               aria-label={t.search}
@@ -216,17 +224,17 @@ export function Header() {
               variant="ghost"
               ref={cartTrigger}
               aria-label={t.cart}
-              className="relative h-11 gap-1 px-1!"
+              className="min-w-11 flex-col gap-0.5 px-1! py-0"
               onClick={() => open(true)}
             >
-              <ShoppingBag className="size-5" />
               <span
                 ref={badge}
                 aria-live="polite"
-                className="grid min-w-5 h-5 px-1 place-items-center rounded-full bg-primary text-xs text-primary-foreground"
+                className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-xs leading-none font-semibold text-accent-foreground tabular-nums"
               >
                 {count}
               </span>
+              <ShoppingBag className="size-5" />
             </Button>
           </div>
         </div>
@@ -245,13 +253,12 @@ export function Header() {
           <SheetTitle className="text-start">{t.menu}</SheetTitle>
           <Button
             variant="outline"
-            className="h-11"
             onClick={() => {
               toggle(false);
               show(true);
             }}
           >
-            <Search />
+            <Search className="size-5" />
             {t.search}
           </Button>
           <nav
@@ -267,7 +274,7 @@ export function Header() {
               <strong>{t.categories}</strong>
               <div className="flex flex-wrap gap-2">
                 {merch.types.map((c) => (
-                  <Button key={c} asChild variant="secondary" className="h-11">
+                  <Button key={c} asChild variant="secondary">
                     <Link href={"/collections?category=" + c}>
                       {categoryLabel(t, c)}
                     </Link>
@@ -276,7 +283,6 @@ export function Header() {
               </div>
             </nav>
           )}
-          {language}
         </SheetContent>
       </Sheet>
       <Sheet open={drawer} onOpenChange={open}>

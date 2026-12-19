@@ -13,7 +13,7 @@ export function Retry() {
   const { t } = useShop();
   return (
     <div role="alert" className="space-y-4 bg-muted p-8 text-center">
-      <p>{t.error}</p>
+      <p className="text-destructive">{t.error}</p>
       <Button onClick={() => location.reload()}>
         <RefreshCw />
         {t.retry}
@@ -34,7 +34,7 @@ function Categories() {
             href={"/collections?category=" + c}
             className="group flex w-19 flex-col items-center gap-1.5 text-center text-xs font-semibold text-wine sm:w-24 sm:text-sm lg:w-28"
           >
-            <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-muted p-1.5 transition-colors group-hover:bg-accent sm:size-20">
+            <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-muted p-1.5 transition-colors group-hover:bg-neutral-hover sm:size-20">
               {item ? (
                 <span className="block w-full transition-transform motion-safe:group-hover:scale-[1.03]">
                   <Photo p={item} thumbnail />
@@ -102,7 +102,7 @@ function Brands() {
           <Link
             key={brand}
             href={"/collections/" + brandSlug(brand)}
-            className="group flex w-39 flex-col-reverse items-center justify-between gap-3 overflow-hidden rounded-lg border bg-secondary p-4 text-center transition-colors hover:bg-accent sm:w-48 lg:w-56"
+            className="group flex w-39 flex-col-reverse items-center justify-between gap-3 overflow-hidden rounded-lg border bg-secondary p-4 text-center transition-colors hover:bg-neutral-hover sm:w-48 lg:w-56"
           >
             <div className="min-w-0">
               <h3 className="text-sm font-semibold wrap-anywhere text-wine lg:text-lg">
@@ -176,7 +176,7 @@ export function Home() {
       ) : !items.length ? (
         <div className="wrap space-y-4 py-10 text-center">
           <h2>{t.none}</h2>
-          <Button asChild className="h-11">
+          <Button asChild>
             <Link href="/contact">{t.contact}</Link>
           </Button>
         </div>
@@ -226,7 +226,7 @@ export function Home() {
         <aside className="wrap py-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
             <strong>{t.advice}</strong>
-            <Button asChild variant="outline" className="h-11">
+            <Button asChild variant="outline">
               <a href={"https://wa.me/" + settings.phone}>
                 <MessageCircle />
                 {t.ask}

@@ -193,7 +193,6 @@ try {
       ["العربية", "ar", "عنوان عربي"],
       ["English", "en", "English title"],
     ]) {
-      if (width < 1024) await click(lang === "ar" ? "Menu" : "القائمة");
       await click(button);
       await page.locator("html[lang=" + lang + "]").waitFor();
       await page.getByText("USD $25.50").waitFor();
@@ -350,7 +349,6 @@ try {
       await page.getByRole("button", { name: "Out of stock" }).isDisabled(),
     );
     await page.goto(origin);
-    if (width < 1024) await click("Menu");
     await click("العربية");
     await page.locator("html[dir=rtl]").waitFor();
     await fits();

@@ -3,7 +3,7 @@
 import {
   CircleCheckIcon,
   InfoIcon,
-  Loader2Icon,
+  LoaderCircle,
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -15,14 +15,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="light"
       className="toaster group"
+      mobileOffset={{ top: "max(1rem, env(safe-area-inset-top))" }}
       icons={{
         success: <CircleCheckIcon className="size-4 text-success" />,
         info: <InfoIcon className="size-4" />,
         warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        error: <OctagonXIcon className="size-4 text-destructive" />,
+        loading: <LoaderCircle className="size-4 motion-safe:animate-spin" />,
       }}
-
       {...props}
     />
   );

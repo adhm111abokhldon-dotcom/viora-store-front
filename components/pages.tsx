@@ -19,7 +19,7 @@ export function Pages({
       className="flex items-center justify-between gap-1 border-t pt-5 md:justify-center"
     >
       <Button
-        className="h-11 max-sm:px-2!"
+        className="max-sm:px-2!"
         variant="outline"
         disabled={page === 1}
         onClick={() => go(page - 1)}
@@ -27,7 +27,7 @@ export function Pages({
         <ChevronLeft className="rtl:rotate-180" />
         {t.previous}
       </Button>
-      <span className="text-sm font-semibold tabular-nums md:hidden" aria-live="polite">
+      <span className="text-sm font-semibold tabular-nums text-accent md:hidden" aria-live="polite">
         {t.page}{" "}
         <bdi>
           {page} / {totalPages}
@@ -40,7 +40,11 @@ export function Pages({
               key={n}
               aria-label={t.page + " " + n}
               aria-current={n === page ? "page" : undefined}
-              className="size-11"
+              className={
+                n === page
+                  ? "size-11 bg-accent text-accent-foreground hover:bg-accent"
+                  : "size-11 hover:bg-accent-soft"
+              }
               variant={n === page ? "default" : "ghost"}
               onClick={() => go(n)}
             >
@@ -54,7 +58,7 @@ export function Pages({
         )}
       </div>
       <Button
-        className="h-11 max-sm:px-2!"
+        className="max-sm:px-2!"
         variant="outline"
         disabled={page === totalPages}
         onClick={() => go(page + 1)}

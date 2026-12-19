@@ -144,12 +144,11 @@ export function Quantity({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11"
         aria-label={t.minus}
         disabled={value <= 1}
         onClick={() => change(value - 1)}
       >
-        <Minus />
+        <Minus className="size-5" />
       </Button>
       <span aria-live="polite" className="min-w-4 text-center tabular-nums">
         {value}
@@ -158,11 +157,10 @@ export function Quantity({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11"
         aria-label={t.plus}
         onClick={() => change(value + 1)}
       >
-        <Plus />
+        <Plus className="size-5" />
       </Button>
     </div>
   );
@@ -256,7 +254,7 @@ function QuickView({ p }: { p: Product }) {
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="quick-view absolute end-2 top-2 size-11 rounded-full bg-background shadow-sm hover:bg-accent"
+          className="quick-view absolute end-2 top-2 size-11 rounded-full bg-background shadow-sm hover:bg-neutral-hover"
           aria-label={t.quick + " · " + p.name}
           title={t.quick}
         >
@@ -301,7 +299,7 @@ function QuickView({ p }: { p: Product }) {
           <Link
             href={productUrl(p)}
             onClick={() => setOpen(false)}
-            className="flex min-h-10 items-center gap-2 text-sm font-medium text-primary underline"
+            className="flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline"
           >
             {t.full}
             <ArrowRight className="size-4 rtl:rotate-180" />
@@ -362,7 +360,6 @@ export function ProductShelf({
             <div className="flex gap-1 lg:hidden">
               <Button
                 variant="outline"
-                className="size-11"
                 size="icon"
                 aria-label={t.previous}
                 onClick={() => slide(-1)}
@@ -371,7 +368,6 @@ export function ProductShelf({
               </Button>
               <Button
                 variant="outline"
-                className="size-11"
                 size="icon"
                 aria-label={t.next}
                 onClick={() => slide(1)}
@@ -600,7 +596,6 @@ function Gallery({ p }: { p: Product }) {
           <Button
             size="icon"
             variant="outline"
-            className="size-11"
             aria-label={t.previous}
             onClick={() => move(-1)}
           >
@@ -615,7 +610,7 @@ function Gallery({ p }: { p: Product }) {
                 key={src + i}
                 aria-pressed={i === index}
                 aria-label={p.name + " " + (i + 1)}
-                className="w-14 shrink-0 rounded-md border transition-colors hover:border-primary/60 bg-muted p-1 aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary/30"
+                className="w-14 shrink-0 rounded-md border transition-colors hover:border-primary/60 bg-muted p-1 aria-pressed:border-accent aria-pressed:ring-2 aria-pressed:ring-accent/30"
                 onClick={() => select(i)}
               >
                 <Photo p={p} index={i} thumbnail />
@@ -625,7 +620,6 @@ function Gallery({ p }: { p: Product }) {
           <Button
             size="icon"
             variant="outline"
-            className="size-11"
             aria-label={t.next}
             onClick={() => move(1)}
           >
@@ -714,7 +708,7 @@ export function Detail({ p }: { p: Product }) {
           )}
           <Purchase p={p} />
           {!p.isAvailable && (
-            <Button asChild variant="outline" className="h-11">
+            <Button asChild variant="outline">
               <Link href="/collections?stock=in">{t.shop}</Link>
             </Button>
           )}

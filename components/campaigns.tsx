@@ -200,11 +200,11 @@ export function Campaigns() {
             {slide.accent && (
               <>
                 <br />
-                <em className="font-serif text-primary">{slide.accent}</em>
+                <em className="font-serif text-accent">{slide.accent}</em>
               </>
             )}
           </h1>
-          <Button asChild className="mt-4 h-11 px-4! sm:px-6!">
+          <Button asChild className="mt-4 px-4! sm:px-6!">
             <Link href={slide.href}>
               {slide.label}
               <ArrowRight className="rtl:rotate-180" />
@@ -229,8 +229,8 @@ export function Campaigns() {
                 >
                   <span
                     className={
-                      "rounded-full bg-primary h-1.5 w-5 transition-[scale,opacity] " +
-                      (current === i ? "scale-x-100" : "scale-x-30 opacity-45")
+                      "rounded-full h-1.5 w-5 transition-[scale,opacity,background-color] " +
+                      (current === i ? "scale-x-100 bg-accent" : "scale-x-30 bg-primary opacity-45")
                     }
                   />
                 </button>
