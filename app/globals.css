@@ -15,6 +15,10 @@
   --accent: #e8e8e8;
   --accent-foreground: #111111;
   --border: #dddddd;
+  --sale: #b3262d;
+  --sale-foreground: #ffffff;
+  --success: #19764b;
+  --success-foreground: #ffffff;
   --destructive: #c62828;
   --radius: 0.25rem;
   --popover: var(--background);
@@ -26,7 +30,10 @@
 @theme inline {
   --color-wine: #111111;
   --color-rosewash: #eeeeee;
-  --color-success: #19764b;
+  --color-sale: var(--sale);
+  --color-sale-foreground: var(--sale-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-on-wine: #ffffff;
   --shadow-lift: 0 8px 24px rgb(0 0 0 / 8%);
   --container-store: 94rem;

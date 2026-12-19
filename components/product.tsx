@@ -27,6 +27,7 @@ import {
   brandSlug,
 } from "@/lib/catalog";
 import { relatedProducts } from "@/lib/merchandising";
+import { cn } from "@/lib/utils";
 import { useShop } from "./shop";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -39,7 +40,10 @@ export function Price({ p, className }: { p: Product; className?: string }) {
   const amount = (
     <bdi
       dir="ltr"
-      className={className ?? "font-semibold text-foreground tabular-nums"}
+      className={cn(
+        className ?? "font-semibold text-foreground tabular-nums",
+        percent && "text-sale",
+      )}
     >
       {usd(cents(p))}
     </bdi>
@@ -53,10 +57,20 @@ export function Price({ p, className }: { p: Product; className?: string }) {
       </del>
       <bdi
         dir="ltr"
-        className="rounded-sm bg-black px-1.5 py-0.5 text-xs font-semibold text-white"
+        className="rounded-sm bg-sale px-1.5 py-0.5 text-xs font-semibold text-sale-foreground"
       >
         -{percent}%
       </bdi>
+    </span>
+  );
+}
+function Savings({ p }: { p: Product }) {
+  const { t } = useShop();
+  const saved = regularCents(p) - cents(p);
+  if (saved <= 0) return null;
+  return (
+    <span className="text-sm whitespace-nowrap text-success">
+      {t.youSave} <bdi dir="ltr">{usd(saved)}</bdi>
     </span>
   );
 }
@@ -156,7 +170,13 @@ export function Quantity({
 function Status({ p }: { p: Product }) {
   const { t } = useShop();
   return (
-    <Badge variant="secondary" className="bg-transparent px-0 font-normal">
+    <Badge
+      variant="secondary"
+      className={cn(
+        "bg-transparent px-0 font-normal",
+        p.isAvailable && "text-success",
+      )}
+    >
       <span
         className={
           p.isAvailable
@@ -258,6 +278,7 @@ function QuickView({ p }: { p: Product }) {
           </DialogTitle>
           <div className="flex flex-wrap items-center gap-3">
             <Price p={p} className="text-xl font-bold" />
+            <Savings p={p} />
             <Status p={p} />
             {p.size && (
               <bdi>
@@ -678,6 +699,7 @@ export function Detail({ p }: { p: Product }) {
               p={p}
               className="text-2xl font-bold text-primary tabular-nums md:text-3xl"
             />
+            <Savings p={p} />
             {p.size && (
               <bdi className="border-s ps-4 text-sm text-muted-foreground">
                 {p.size} {p.sizeUnit}

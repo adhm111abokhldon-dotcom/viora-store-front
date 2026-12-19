@@ -150,7 +150,12 @@ try {
     await discounted.locator("button[title]").click();
     await page
       .getByRole("dialog")
-      .getByText("$12.75", { exact: true })
+      .locator(".text-sale")
+      .filter({ hasText: /^\$12\.75$/ })
+      .waitFor();
+    await page
+      .getByRole("dialog")
+      .getByText("You save $12.75", { exact: true })
       .waitFor();
     await page.getByRole("dialog").getByText("-50%", { exact: true }).waitFor();
     await page.keyboard.press("Escape");

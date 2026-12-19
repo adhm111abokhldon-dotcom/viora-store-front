@@ -9,7 +9,8 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { useState, useEffect, useRef, FormEvent } from "react";
-import { productUrl, cents, usd } from "@/lib/catalog";
+import { productUrl, cents, discount, usd } from "@/lib/catalog";
+import { cn } from "@/lib/utils";
 import { useShop } from "./shop";
 import { Photo, Quantity, Price } from "./product";
 import { Button } from "./ui/button";
@@ -152,7 +153,13 @@ export function Cart({
                 )}
               </div>
               {p && (
-                <bdi className="shrink-0 font-semibold text-wine tabular-nums">
+                <bdi
+                  dir="ltr"
+                  className={cn(
+                    "shrink-0 font-semibold tabular-nums",
+                    discount(p.discountPercentage) ? "text-sale" : "text-wine",
+                  )}
+                >
                   {usd(cents(p) * qty)}
                 </bdi>
               )}
@@ -167,7 +174,9 @@ export function Cart({
               </p>
             )}
             {!p?.isAvailable && (
-              <p className="text-destructive">{p ? t.sold : t.missing}</p>
+              <p className={p ? "text-muted-foreground" : "text-destructive"}>
+                {p ? t.sold : t.missing}
+              </p>
             )}
             <div className="flex flex-wrap items-center justify-between gap-1">
               {p?.isAvailable && !checkout && (
