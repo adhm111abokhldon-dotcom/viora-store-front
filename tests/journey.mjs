@@ -576,7 +576,7 @@ async function homeJourneys(browser, origin, products) {
     .addCookies([{ name: "language", value: "ar", url: origin }]);
   await page.goto(origin);
   await page.locator("html[dir=rtl] #new button:disabled").first().waitFor();
-  await checkHero("??????? ??????? ???? ????.", "?????? ????");
+  await checkHero("عنايتكِ ببشرتكِ صارت أسهل.", "تسوّقي الآن");
   assert.equal(await rail.evaluate((e) => e.scrollLeft), 0);
   await swipe(rail, true);
   await page.waitForFunction(
