@@ -1,6 +1,6 @@
 ﻿import "./globals.css";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { requestLanguage } from "@/lib/language";
 import { Toaster } from "@/components/ui/sonner";
 export const metadata: Metadata = {
   title: "Viora",
@@ -13,7 +13,7 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
-  const rtl = (await cookies()).get("language")?.value === "ar";
+  const rtl = (await requestLanguage()) === "ar";
   return (
     <html lang={rtl ? "ar" : "en"} dir={rtl ? "rtl" : "ltr"}>
       <body>

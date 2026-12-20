@@ -9,6 +9,7 @@ const products = Array.from({ length: 26 }, (_, id) => ({
   name: "Cleanser " + id,
   brand: id % 2 ? "A" : "B",
   defaultSalePrice: "12.75",
+  effectiveSalePrice: 12.75,
   isAvailable: id !== 0,
   images:
     id === 3
@@ -18,6 +19,10 @@ const products = Array.from({ length: 26 }, (_, id) => ({
   createdAt: new Date(2026, 0, id + 1).toISOString(),
   ...(id === 1
     ? {
+        images: Array.from(
+          { length: 6 },
+          (_, i) => "https://photos.invalid/" + i + ".svg",
+        ),
         category: "eye-care",
         skinConcerns: ["acne-pores", "hydration"],
         isFeatured: true,
@@ -29,8 +34,10 @@ const products = Array.from({ length: 26 }, (_, id) => ({
   ...(id === 6 ? { category: "legacy-care" } : {}),
   ...(id === 2 ? { category: "bundle", isBestSeller: true } : {}),
 }));
+let catalogGate;
 let offline = false;
-const api = createServer((req, res) => {
+const api = createServer(async (req, res) => {
+  await catalogGate;
   const url = new URL(req.url, "http://localhost");
   const lang = url.searchParams.get("lang");
   if (!["en", "ar"].includes(lang)) {
@@ -84,9 +91,43 @@ try {
       await new Promise((r) => setTimeout(r, 120));
     }
   }
+  for (const [preferences, cookie, expected] of [
+    ["ar-LB,ar;q=0.9,en;q=0.8", "", "ar"],
+    ["en-US,ar;q=0.8", "", "en"],
+    ["en;q=0.4,ar-AE;q=0.9", "", "ar"],
+    ["fr,ar;q=0", "", "en"],
+    ["ar", "en", "en"],
+    ["en", "ar", "ar"],
+  ]) {
+    const response = await fetch(origin, {
+      headers: { "Accept-Language": preferences, Cookie: "language=" + cookie },
+    });
+    const html = await response.text();
+    const dir = expected === "ar" ? "rtl" : "ltr";
+    assert(html.includes(`<html lang="${expected}" dir="${dir}"`), preferences);
+  }
+  for (const locale of ["en", "ar"]) {
+    const page = await browser.newPage({ locale });
+    let resume;
+    catalogGate = new Promise((resolve) => {
+      resume = resolve;
+    });
+    try {
+      await page.goto(origin + "/collections", { waitUntil: "commit" });
+      await page
+        .locator("[data-slot=skeleton]")
+        .first()
+        .waitFor({ timeout: 5000 });
+      assert.equal((await page.locator("main").innerText()).trim(), "");
+    } finally {
+      resume();
+      await page.close();
+    }
+  }
   for (const width of [390, 1366]) {
     products[1].defaultSalePrice = "25.50";
     products[1].discountPercentage = 50;
+    products[1].effectiveSalePrice = 13;
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     page.setDefaultTimeout(5000);
     page.on("pageerror", (e) => console.error(e.message));
@@ -104,9 +145,18 @@ try {
       target = new URL(route.request().url());
       return route.fulfill({ body: "intercepted" });
     });
+    await page.route("https://photos.invalid/*.svg", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>',
+      }),
+    );
+    const photos = products[1].images;
     await page.goto(origin);
     await page.getByRole("heading", { name: "Viora Picks" }).waitFor();
     await page.getByRole("heading", { name: "Best sellers" }).waitFor();
+    await page.getByText("$13.00", { exact: true }).first().waitFor();
+    await page.getByText("$12.75", { exact: true }).first().waitFor();
     const help = page.locator(".whatsapp-help");
     await help.waitFor();
     assert.equal(await help.getAttribute("href"), "https://wa.me/12025550123");
@@ -120,6 +170,7 @@ try {
       document.activeElement?.matches("[role=dialog] input"),
     );
     await query.fill("Cleanser 1");
+    await suggestions.getByText("$13.00", { exact: true }).first().waitFor();
     await suggestions.locator("del").first().waitFor();
     await query.press("ArrowDown");
     assert.equal(
@@ -151,19 +202,28 @@ try {
     const discounted = page.locator("main [data-slot=card]").first();
     await discounted.getByText("-50%", { exact: true }).waitFor();
     await discounted.locator("del").getByText("$25.50").waitFor();
+    await discounted.getByText("$13.00", { exact: true }).waitFor();
+    assert.equal(
+      await discounted.locator("img").first().getAttribute("src"),
+      photos[0],
+    );
     await discounted.locator("button[title]").click();
+    assert.equal(
+      await page.getByRole("dialog").locator("img").first().getAttribute("src"),
+      photos[0],
+    );
     await page
       .getByRole("dialog")
       .locator(".text-sale")
-      .filter({ hasText: /^\$12\.75$/ })
+      .filter({ hasText: /^\$13\.00$/ })
       .waitFor();
     await page
       .getByRole("dialog")
-      .getByText("You save $12.75", { exact: true })
+      .getByText("You save $12.50", { exact: true })
       .waitFor();
     await page.getByRole("dialog").getByText("-50%", { exact: true }).waitFor();
     await page.keyboard.press("Escape");
-    await page.route("https://photos.invalid/**", (route) => route.abort());
+    await page.route("https://photos.invalid/*.png", (route) => route.abort());
     await page.goto(origin + "/products/item-3");
     const gallery = page.locator(".gallery-zoom");
     await gallery.locator(".lucide-image-off").waitFor();
@@ -180,6 +240,13 @@ try {
       .first()
       .waitFor();
     await page.goto(origin + "/products/item-1");
+    assert.equal(await gallery.locator("img").getAttribute("src"), photos[0]);
+    assert.deepEqual(
+      await page
+        .locator("main button[aria-pressed] img")
+        .evaluateAll((imgs) => imgs.map((img) => img.src)),
+      photos,
+    );
     assert.equal(await page.title(), "English title");
     assert.equal(
       await page.locator("meta[name=description]").getAttribute("content"),
@@ -187,11 +254,11 @@ try {
     );
     await fits();
     await click("Increase quantity");
-    await page.getByRole("button", { name: /Add to cart.*25.50/ }).click();
+    await page.getByRole("button", { name: /Add to cart.*26.00/ }).click();
     await page.getByRole("link", { name: "View cart" }).click();
     await page.waitForURL("**/cart");
     await page.reload();
-    await page.getByText("USD $25.50").waitFor();
+    await page.getByText("USD $26.00").waitFor();
     await fits();
     for (const [button, lang, title] of [
       ["Switch to Arabic", "ar", "عنوان عربي"],
@@ -199,7 +266,7 @@ try {
     ]) {
       await click(button);
       await page.locator("html[lang=" + lang + "]").waitFor();
-      await page.getByText("USD $25.50").waitFor();
+      await page.getByText("USD $26.00").waitFor();
       const name =
         lang === "ar"
           ? "غسول لطيف للعناية اليومية بالبشرة الحساسة والجافة 1"
@@ -223,6 +290,7 @@ try {
     }
     await page.getByRole("link", { name: "Checkout" }).click();
     await page.waitForURL("**/checkout");
+    await page.getByText("USD $26.00").waitFor();
     await click("Send order on WhatsApp");
     await page.locator("#field-error").waitFor();
     assert(!target);
@@ -249,33 +317,36 @@ try {
       await route.continue();
     });
     products[1].discountPercentage = 25;
+    products[1].effectiveSalePrice = 19;
     await click("Send order on WhatsApp");
     const checking = page.locator("button[type=submit][aria-busy=true]");
     await checking.waitFor();
     assert(await checking.isDisabled());
     release();
-    await page.getByText("USD $38.26").waitFor();
+    await page.getByText("USD $38.00").waitFor();
     assert(!target);
     products[1].discountPercentage = null;
+    products[1].effectiveSalePrice = 25.5;
     await click("Send order on WhatsApp");
     await page.getByText("USD $51.00").waitFor();
     assert(!target);
-    products[1].defaultSalePrice = "28.00";
+    products[1].effectiveSalePrice = 13;
     products[1].discountPercentage = 50;
     await click("Send order on WhatsApp");
-    await page.getByText("USD $28.00").waitFor();
+    await page.getByText("USD $26.00").waitFor();
     assert(!target);
     await click("Send order on WhatsApp");
     await page.waitForURL("https://wa.me/**");
     assert.equal(target.pathname, "/12025550123");
-    for (const str of ["2 × $14.00", "USD $28.00", "A & B #4", "طابق ٢"])
+    for (const str of ["2 × $13.00", "USD $26.00", "A & B #4", "طابق ٢"])
       assert(target.searchParams.get("text").includes(str));
     await page.goBack();
     await page.goto(origin + "/cart");
-    await page.getByText("USD $28.00").waitFor();
+    await page.getByText("USD $26.00").waitFor();
     await click("Remove");
     await page.getByText("Your cart is empty").waitFor();
     products[1].defaultSalePrice = "14.00";
+    products[1].effectiveSalePrice = 14;
     products[1].discountPercentage = null;
     await page.goto(origin + "/collections?brand=A&sort=low");
     await page.locator("[data-slot=card]").first().waitFor();

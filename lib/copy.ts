@@ -70,7 +70,6 @@ export const en = {
   trySearch: "Try a different name or clear your filters.",
   details: "Delivery details",
   timing: "Confirm the delivery fee and timing with us on WhatsApp.",
-  loading: "Connecting to Viora… The catalog may take a moment to load.",
   shopGroup: "Shop",
   wa: "WhatsApp",
   ig: "Instagram",
@@ -246,7 +245,6 @@ export const ar: typeof en = {
   trySearch: "جرّبي اسماً آخر أو أزيلي الفلاتر.",
   details: "تفاصيل التوصيل",
   timing: "تأكّدي معنا من رسوم التوصيل وموعده عبر واتساب.",
-  loading: "نتّصل بفيورا… قد يستغرق تحميل المنتجات بعض الوقت.",
   shopGroup: "تسوّقي",
   wa: "واتساب",
   ig: "إنستغرام",
@@ -329,7 +327,7 @@ export const ar: typeof en = {
   notFound: "الصفحة غير موجودة",
   back: "العودة للرئيسية",
   aboutText:
-    "فيورا متجر للعناية بالبشرة في لبنان. تصفّحي العلامات التجارية وتحقّقي من توفّر المنتجات واختاري صارت أسهل. يمكنكِ الطلب عبر واتساب من دون حساب.",
+    "فيورا متجر للعناية بالبشرة في لبنان. تصفّحي العلامات التجارية، وتحقّقي من توفّر المنتجات، واختاري ما يناسب روتين العناية ببشرتكِ. يمكنكِ الطلب عبر واتساب من دون إنشاء حساب.",
   contactText:
     "للمساعدة في اختيار منتج أو الاستفسار عن طلب تواصلي معنا عبر واتساب.",
   shippingText:

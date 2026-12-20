@@ -6,7 +6,7 @@ const products = await fetch(
 ).then((r) => r.json());
 const baseItem = products.find((p) => p.isAvailable && p.images.length);
 assert(baseItem, "Need an available product with a photo");
-const price = "$" + Number(baseItem.defaultSalePrice).toFixed(2);
+const price = "$" + baseItem.effectiveSalePrice.toFixed(2);
 const localized = new Map();
 for (const lang of ["en", "ar"]) {
   const res = await fetch(

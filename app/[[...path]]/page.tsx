@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Loading from "@/components/loading";
-import { cookies } from "next/headers";
+import { requestLanguage } from "@/lib/language";
 import { notFound } from "next/navigation";
 import { list, detail } from "@/lib/api";
 import { brandSlug } from "@/lib/catalog";
@@ -18,7 +18,7 @@ async function info({ params }: Props) {
     (key === "home" && (await params).path)
   )
     notFound();
-  const lang = (await cookies()).get("language")?.value === "ar" ? "ar" : "en";
+  const lang = await requestLanguage();
   const product =
     route === "products"
       ? await detail(lang, slug).catch(() => undefined)

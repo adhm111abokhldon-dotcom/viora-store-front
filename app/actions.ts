@@ -1,11 +1,9 @@
 "use server";
-import { cookies } from "next/headers";
+import { requestLanguage } from "@/lib/language";
 import { list } from "@/lib/api";
 export async function refreshCatalog() {
   try {
-    return await list(
-      (await cookies()).get("language")?.value === "ar" ? "ar" : "en",
-    );
+    return await list(await requestLanguage());
   } catch {
     return null;
   }

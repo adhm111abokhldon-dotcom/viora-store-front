@@ -1,13 +1,18 @@
 import "server-only";
 import { cache } from "react";
 import type { Lang } from "./copy";
-import { Product, cents, discount, concerns } from "./catalog";
+import { Product, cents, regularCents, discount, concerns } from "./catalog";
 const base =
   process.env.VIORA_API_URL?.replace(/\/$/, "") ??
   "https://viora-store-backend.onrender.com/api";
 type PublicProduct = Pick<
   Product,
-  "id" | "name" | "slug" | "isAvailable" | "defaultSalePrice"
+  | "id"
+  | "name"
+  | "slug"
+  | "isAvailable"
+  | "defaultSalePrice"
+  | "effectiveSalePrice"
 > &
   Partial<{ [K in keyof Product]: Product[K] | null }>;
 function parse(p: PublicProduct): Product {
@@ -16,6 +21,9 @@ function parse(p: PublicProduct): Product {
     !p.name ||
     typeof p.isAvailable !== "boolean" ||
     p.defaultSalePrice == null ||
+    !Number.isSafeInteger(regularCents(p)) ||
+    regularCents(p) < 0 ||
+    typeof p.effectiveSalePrice !== "number" ||
     !Number.isSafeInteger(cents(p)) ||
     cents(p) < 0
   )
@@ -26,6 +34,7 @@ function parse(p: PublicProduct): Product {
     name,
     brand,
     defaultSalePrice,
+    effectiveSalePrice,
     isAvailable,
     size,
     sizeUnit,
@@ -43,6 +52,7 @@ function parse(p: PublicProduct): Product {
     brand: brand ?? null,
     discountPercentage: discount(p.discountPercentage),
     defaultSalePrice,
+    effectiveSalePrice,
     isAvailable,
     size: size ?? null,
     sizeUnit: sizeUnit ?? null,

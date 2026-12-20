@@ -49,6 +49,7 @@ export type Product = {
   name: string;
   brand: string | null;
   defaultSalePrice: string | number;
+  effectiveSalePrice: number;
   discountPercentage?: number | null;
   isAvailable: boolean;
   images: string[];
@@ -61,7 +62,7 @@ export type Product = {
   howToUse: string | null;
   createdAt: string;
 };
-type Pricing = Pick<Product, "defaultSalePrice" | "discountPercentage">;
+type Pricing = Pick<Product, "defaultSalePrice" | "effectiveSalePrice">;
 export function discount(value: unknown) {
   return typeof value === "number" &&
     Number.isInteger(value) &&
@@ -72,10 +73,7 @@ export function discount(value: unknown) {
 }
 export const regularCents = (p: Pricing) =>
   Math.round(Number(p.defaultSalePrice) * 100);
-export const cents = (p: Pricing) =>
-  Math.round(
-    (regularCents(p) * (100 - (discount(p.discountPercentage) ?? 0))) / 100,
-  );
+export const cents = (p: Pricing) => Math.round(p.effectiveSalePrice * 100);
 export const usd = (n: number) => "$" + (n / 100).toFixed(2);
 export const brandSlug = (s: string) =>
   encodeURIComponent(s.trim().toLowerCase().replace(/\s+/g, "-"));

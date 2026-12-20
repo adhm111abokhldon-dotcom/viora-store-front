@@ -1,6 +1,5 @@
 ﻿import { Skeleton } from "@/components/ui/skeleton";
-import { cookies } from "next/headers";
-import { copy, type Route } from "@/lib/copy";
+import type { Route } from "@/lib/copy";
 
 function CardPlaceholder({ shelf }: { shelf: boolean }) {
   return (
@@ -64,17 +63,9 @@ function DetailPlaceholder() {
     </>
   );
 }
-export default async function Loading({ route }: { route: Route }) {
-  const t =
-    copy[(await cookies()).get("language")?.value === "ar" ? "ar" : "en"];
+export default function Loading({ route }: { route: Route }) {
   return (
     <main>
-      <p
-        role="status"
-        className="flex min-h-8 items-center justify-center bg-primary text-xs text-primary-foreground"
-      >
-        {t.loading}
-      </p>
       <div aria-hidden="true">
         <div className="wrap flex h-16 items-center justify-between border-b lg:h-header">
           <Skeleton className="h-6 w-12 lg:h-12 lg:w-40" />
