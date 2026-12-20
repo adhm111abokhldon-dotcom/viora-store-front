@@ -146,8 +146,14 @@
 }
 
 .whatsapp-help {
-  bottom: calc(1rem + env(safe-area-inset-bottom));
+  bottom: calc(1rem + env(safe-area-inset-bottom) + var(--purchase-offset, 0px));
   background: #128c5b url("/whatsapp.svg") center / 56% no-repeat;
+}
+@media (width < 48rem) {
+  body:has([data-purchase="sticky"]) .whatsapp-help {
+    /* Leave room for the optional discounted price row. */
+    --purchase-offset: 7.5rem;
+  }
 }
 body:has([role="dialog"], [role="listbox"]) .whatsapp-help {
   display: none;

@@ -169,18 +169,23 @@ export function Catalog({ brand }: { brand?: string }) {
   ].filter((pair): pair is [string, string] => !!pair[1]);
   const count = chips.filter(([k]) => k !== "q").length;
   function filter(key: string, label: string, options: string[][]) {
+    const value = options.some(([v]) => v === params.get(key))
+      ? params.get(key)!
+      : "all";
     return (
       <Select
         dir={lang === "ar" ? "rtl" : "ltr"}
-        value={
-          options.some(([v]) => v === params.get(key))
-            ? params.get(key)!
-            : "all"
-        }
+        value={value}
         onValueChange={(v) => set(key, v)}
       >
-        <SelectTrigger aria-label={label} className="w-full min-w-0">
-          <SelectValue />
+        <SelectTrigger
+          aria-label={label}
+          data-active={value !== "all"}
+          className="w-full min-w-0 gap-2 rounded-full border-border bg-background text-start hover:border-muted-foreground data-[active=true]:border-accent lg:w-fit lg:max-w-60 lg:gap-3 lg:px-4 lg:data-[size=default]:h-10 [&_[data-slot=select-value]]:truncate"
+        >
+          <SelectValue>
+            {value === "all" && key !== "sort" ? label : undefined}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map(([v, title]) => (
@@ -200,7 +205,6 @@ export function Catalog({ brand }: { brand?: string }) {
   ]);
   const controls = (
     <>
-      {" "}
       {brand
         ? null
         : filter("brand", t.brand, [
@@ -226,17 +230,18 @@ export function Catalog({ brand }: { brand?: string }) {
   );
   const clear = () => window.history.pushState(null, "", path);
   return (
-    <section className="space-y-5">
-      <div className="grid grid-cols-2 gap-2 border-y py-3 lg:grid-cols-4">
-        <div className="col-span-2 min-w-0 grow">
+    <section className="space-y-4">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="col-span-2 min-w-0 sm:col-span-1 [&_form]:rounded-full [&_form]:bg-muted [&_form:not(:focus-within,:hover)]:ring-border">
           <SearchBox key={q} initial={q} run={(v) => set("q", v)} />
-        </div>
-        <div className="hidden gap-3 lg:col-span-4 lg:row-start-2 lg:flex">
-          {controls}
         </div>
         <Sheet open={open} onOpenChange={toggle}>
           <SheetTrigger asChild>
-            <Button variant="outline" className="lg:hidden">
+            <Button
+              variant="outline"
+              data-active={count > 0}
+              className="rounded-full shadow-none data-[active=true]:border-accent lg:hidden"
+            >
               <SlidersHorizontal className="size-5" />
               {t.filters}
               {count > 0 && " (" + count + ")"}
@@ -260,14 +265,17 @@ export function Catalog({ brand }: { brand?: string }) {
             </SheetClose>
           </SheetContent>
         </Sheet>
-        <div className="min-w-0 lg:col-span-2">{sort}</div>
+        {sort}
+        <div className="hidden flex-wrap gap-2 lg:col-span-2 lg:flex">
+          {controls}
+        </div>
       </div>
       <div
         ref={heading}
         tabIndex={-1}
         className="flex flex-wrap items-center gap-2 text-sm rounded-sm"
       >
-        <span role="status" className="me-auto font-semibold">
+        <span role="status" className="me-auto text-muted-foreground">
           <span
             key={params.toString()}
             className="inline-block motion-safe:animate-[results-in_180ms_ease-out]"

@@ -651,7 +651,7 @@ function Purchase({ p }: { p: Product }) {
   return (
     <div ref={anchor} className="min-h-12">
       <div
-        data-purchase=""
+        data-purchase={sticky ? "sticky" : undefined}
         className={
           "flex items-center gap-3 " +
           (sticky
