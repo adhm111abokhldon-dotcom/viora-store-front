@@ -8,32 +8,32 @@ import { Button } from "./ui/button";
 export function Campaigns() {
   const { t } = useShop();
   return (
-    <section id="campaigns" className="relative bg-[#fff8f6]">
-      <div className="relative h-[clamp(19rem,86vw,22rem)] md:absolute md:inset-0 md:h-auto">
+    <section id="campaigns" className="relative overflow-clip bg-[#f6dfdc]">
+      <div className="absolute inset-y-0 right-0 w-full max-w-store md:ltr:mask-l-from-85% md:rtl:right-[38%] md:rtl:mask-r-from-85%">
         <Image
           src="/hero-img.jpeg"
           alt=""
           fill
           preload
-          sizes="(min-width:768px) 100vw, max(100vw, 626px)"
-          className="object-cover object-[94%_36%] md:object-[50%_35%]"
+          sizes="(min-width:1504px) 1504px, (min-width:768px) 100vw, 800px"
+          className="object-cover object-[62%_36%] max-md:rtl:object-right md:object-[50%_36%]"
         />
       </div>
-      <div className="relative md:bg-linear-to-r md:from-white/40 md:to-transparent md:to-50%">
-        <div className="wrap">
-          <div className="mr-auto flex flex-col items-start justify-center py-6 md:min-h-[clamp(26rem,44vw,38rem)] md:w-[43%]">
-            <p className="eyebrow mb-4 hidden md:block">{t.intro}</p>
+      <div className="relative">
+        <div className="wrap max-md:rtl:bg-[radial-gradient(ellipse_55%_32%_at_85%_60%,#fff8f6b3,transparent)]">
+          <div className="me-auto flex min-h-[clamp(25rem,108vw,28rem)] w-fit flex-col items-start justify-end py-5 md:min-h-[clamp(23.75rem,31vw,31rem)] md:w-[43%] md:justify-center">
+            <p className="eyebrow mb-2 md:mb-3">{t.intro}</p>
             <h1 className="campaign">
               {t.hero}
               <br />
               <em className="font-serif text-accent">{t.accent}</em>
             </h1>
-            <p className="mt-3 max-w-xs text-balance text-sm leading-relaxed md:mt-5 md:text-base">
+            <p className="mt-4 hidden max-w-xs text-balance text-base leading-relaxed md:block">
               {t.heroDescription}
             </p>
-            <Button asChild className="mt-5 px-6! md:mt-6">
+            <Button asChild className="mt-4 px-6! md:mt-5">
               <Link href="/collections">
-                {t.shop}
+                {t.heroCta}
                 <ArrowRight className="rtl:rotate-180" />
               </Link>
             </Button>

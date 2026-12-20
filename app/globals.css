@@ -39,7 +39,7 @@
   --shadow-lift: 0 8px 24px rgb(0 0 0 / 8%);
   --container-store: 94rem;
   --default-transition-duration: 180ms;
-  --text-campaign: clamp(2.125rem, 5.8vw, 4rem);
+  --text-campaign: clamp(1.875rem, 5vw, 3.25rem);
   --spacing-header: 5rem;
   --spacing-section: clamp(1.25rem, 2vw, 1.875rem);
 

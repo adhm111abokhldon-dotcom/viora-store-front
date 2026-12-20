@@ -500,7 +500,10 @@ async function homeJourneys(browser, origin, products) {
   }
   await page.goto(origin);
   await page.locator("#new button[aria-label=Next]").waitFor();
-  await checkHero("Your skincare, made simple.", "Shop skincare");
+  await checkHero(
+    "The best of Korean & global skincare, all in one place.",
+    "Shop Now",
+  );
   for (const [section, filter] of [
     ["new", "sort=new"],
     ["picks", "featured=true"],
@@ -576,7 +579,10 @@ async function homeJourneys(browser, origin, products) {
     .addCookies([{ name: "language", value: "ar", url: origin }]);
   await page.goto(origin);
   await page.locator("html[dir=rtl] #new button:disabled").first().waitFor();
-  await checkHero("عنايتكِ ببشرتكِ صارت أسهل.", "تسوّقي الآن");
+  await checkHero(
+    "أفضل منتجات العناية الكورية والعالمية، في مكان واحد.",
+    "تسوّقي الآن",
+  );
   assert.equal(await rail.evaluate((e) => e.scrollLeft), 0);
   await swipe(rail, true);
   await page.waitForFunction(
