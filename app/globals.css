@@ -145,6 +145,14 @@
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
+.whatsapp-help {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  background: #128c5b url("/whatsapp.svg") center / 56% no-repeat;
+}
+body:has([role="dialog"], [role="listbox"]) .whatsapp-help {
+  display: none;
+}
+
 @utility shelf-item {
   width: calc((100% - var(--spacing) * 3) / 2);
 }

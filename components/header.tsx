@@ -151,7 +151,8 @@ export function Header() {
   const language = (
     <Button
       variant="ghost"
-      className="px-2 max-lg:min-w-11 max-lg:px-0! max-lg:text-xs"
+      aria-label={t.language}
+      className="min-w-11 gap-1 px-2! text-xs hover:text-accent max-lg:px-0!"
       onClick={() => {
         document.cookie =
           "language=" +
@@ -160,8 +161,8 @@ export function Header() {
         location.reload();
       }}
     >
-      <Globe2 className="hidden lg:block" />
-      {t.language}
+      <Globe2 className="size-4" />
+      {lang === "ar" ? "EN" : "AR"}
     </Button>
   );
   const nav = (
@@ -211,7 +212,7 @@ export function Header() {
             <div className="hidden lg:block">{language}</div>
             <Button
               variant="ghost"
-              className="xl:w-60 xl:justify-start xl:rounded-full xl:bg-muted xl:px-4! xl:text-muted-foreground"
+              className="xl:w-60 xl:justify-start xl:bg-muted xl:px-3! xl:text-muted-foreground"
               size="icon"
               ref={searchTrigger}
               aria-label={t.search}
@@ -224,17 +225,18 @@ export function Header() {
               variant="ghost"
               ref={cartTrigger}
               aria-label={t.cart}
-              className="min-w-11 flex-col gap-0.5 px-1! py-0"
+              size="icon"
+              className="relative"
               onClick={() => open(true)}
             >
               <span
                 ref={badge}
                 aria-live="polite"
-                className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-xs leading-none font-semibold text-accent-foreground tabular-nums"
+                className="pointer-events-none absolute -end-0.5 top-0 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-[11px] leading-none font-semibold text-accent-foreground tabular-nums ring-1 ring-background"
               >
-                {count}
+                <bdi dir="ltr">{count > 99 ? "99+" : count}</bdi>
               </span>
-              <ShoppingBag className="size-5" />
+              <ShoppingBag className="mt-1 size-5" />
             </Button>
           </div>
         </div>

@@ -107,11 +107,15 @@ try {
     await page.goto(origin);
     await page.getByRole("heading", { name: "Viora Picks" }).waitFor();
     await page.getByRole("heading", { name: "Best sellers" }).waitFor();
+    const help = page.locator(".whatsapp-help");
+    await help.waitFor();
+    assert.equal(await help.getAttribute("href"), "https://wa.me/12025550123");
     const search = page.locator("header button:has(.lucide-search)");
     await search.click();
     const suggestions = page.getByRole("dialog");
     const query = suggestions.locator("input");
     await query.waitFor();
+    assert(await help.isHidden());
     await page.waitForFunction(() =>
       document.activeElement?.matches("[role=dialog] input"),
     );
@@ -190,8 +194,8 @@ try {
     await page.getByText("USD $25.50").waitFor();
     await fits();
     for (const [button, lang, title] of [
-      ["العربية", "ar", "عنوان عربي"],
-      ["English", "en", "English title"],
+      ["Switch to Arabic", "ar", "عنوان عربي"],
+      ["التبديل إلى الإنجليزية", "en", "English title"],
     ]) {
       await click(button);
       await page.locator("html[lang=" + lang + "]").waitFor();
@@ -349,7 +353,7 @@ try {
       await page.getByRole("button", { name: "Out of stock" }).isDisabled(),
     );
     await page.goto(origin);
-    await click("العربية");
+    await click("Switch to Arabic");
     await page.locator("html[dir=rtl]").waitFor();
     await fits();
     await page.goto(origin + "/collections");

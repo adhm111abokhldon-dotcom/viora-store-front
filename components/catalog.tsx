@@ -51,7 +51,7 @@ export function SearchBox({
     <form
       action="/search"
       role="search"
-      className="flex items-center rounded-md border border-input bg-background px-2 focus-within:ring-2 focus-within:ring-ring"
+      className="group flex h-11 items-center rounded-md bg-background text-muted-foreground ring-1 ring-inset ring-input transition-shadow not-focus-within:hover:ring-muted-foreground focus-within:ring-2 focus-within:ring-ring"
       onSubmit={
         run
           ? (e) => {
@@ -61,8 +61,17 @@ export function SearchBox({
           : undefined
       }
     >
+      <Button
+        type="submit"
+        variant="ghost"
+        size="icon"
+        className="hover:bg-transparent group-focus-within:text-accent focus-visible:outline-offset-[-3px]"
+        aria-label={t.search}
+      >
+        <Search className="size-5" />
+      </Button>
       <Input
-        className="border-0 focus-visible:ring-0"
+        className="rounded-none border-0 ps-0 text-foreground focus-visible:ring-0"
         name="q"
         aria-label={t.search}
         placeholder={t.find}
@@ -77,6 +86,7 @@ export function SearchBox({
           type="button"
           variant="ghost"
           size="icon"
+          className="hover:bg-transparent focus-visible:outline-offset-[-3px]"
           aria-label={t.clearSearch}
           onClick={() => {
             update("");
@@ -87,9 +97,6 @@ export function SearchBox({
           <X className="size-5" />
         </Button>
       )}
-      <Button variant="ghost" size="icon" aria-label={t.search}>
-        <Search className="size-5" />
-      </Button>
     </form>
   );
 }

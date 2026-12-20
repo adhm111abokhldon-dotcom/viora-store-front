@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Header } from "./header";
 import { Home } from "./home";
 import { Footer } from "./footer";
+import { WhatsAppHelp } from "./whatsapp-help";
 import { Product, Settings, brandSlug } from "@/lib/catalog";
 import { Lang, Route } from "@/lib/copy";
 import { Shop, useShopState } from "./shop";
@@ -172,6 +173,7 @@ export default function Store({
           </main>
         )}
         <Footer />
+        {settings.phone && <WhatsAppHelp phone={settings.phone} label={t.ask} />}
       </div>
     </Shop.Provider>
   );
