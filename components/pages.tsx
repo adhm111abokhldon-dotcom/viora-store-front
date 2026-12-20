@@ -20,7 +20,7 @@ export function Pages({
     >
       <Button
         className="max-sm:px-2!"
-        variant="outline"
+        variant="utility"
         disabled={page === 1}
         onClick={() => go(page - 1)}
       >
@@ -59,7 +59,7 @@ export function Pages({
       </div>
       <Button
         className="max-sm:px-2!"
-        variant="outline"
+        variant="utility"
         disabled={page === totalPages}
         onClick={() => go(page + 1)}
       >

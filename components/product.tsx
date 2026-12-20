@@ -253,12 +253,13 @@ function QuickView({ p }: { p: Product }) {
     >
       <DialogTrigger asChild>
         <Button
-          variant="outline"
-          className="quick-view absolute end-2 top-2 size-11 rounded-full bg-background shadow-sm hover:bg-neutral-hover"
+          variant="utility"
+          size="icon"
+          className="absolute end-2 top-2"
           aria-label={t.quick + " · " + p.name}
           title={t.quick}
         >
-          <Eye className="size-5" />
+          <Eye />
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -359,7 +360,7 @@ export function ProductShelf({
           {products.length > 2 && (
             <div className="flex gap-1 lg:hidden">
               <Button
-                variant="outline"
+                variant="utility"
                 size="icon"
                 aria-label={t.previous}
                 onClick={() => slide(-1)}
@@ -367,7 +368,7 @@ export function ProductShelf({
                 <ChevronLeft className="rtl:rotate-180" />
               </Button>
               <Button
-                variant="outline"
+                variant="utility"
                 size="icon"
                 aria-label={t.next}
                 onClick={() => slide(1)}
@@ -571,7 +572,7 @@ function Gallery({ p }: { p: Product }) {
           {p.images.length > 1 && (
             <div className="flex items-center justify-center gap-4">
               <Button
-                variant="outline"
+                variant="utility"
                 className="min-h-11"
                 onClick={() => move(-1)}
               >
@@ -581,7 +582,7 @@ function Gallery({ p }: { p: Product }) {
                 {index + 1}/{p.images.length}
               </bdi>
               <Button
-                variant="outline"
+                variant="utility"
                 className="min-h-11"
                 onClick={() => move(1)}
               >
@@ -595,7 +596,7 @@ function Gallery({ p }: { p: Product }) {
         <div className="mt-3 flex items-center gap-2">
           <Button
             size="icon"
-            variant="outline"
+            variant="utility"
             aria-label={t.previous}
             onClick={() => move(-1)}
           >
@@ -619,7 +620,7 @@ function Gallery({ p }: { p: Product }) {
           </div>
           <Button
             size="icon"
-            variant="outline"
+            variant="utility"
             aria-label={t.next}
             onClick={() => move(1)}
           >

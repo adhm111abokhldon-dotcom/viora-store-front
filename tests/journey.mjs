@@ -488,17 +488,19 @@ async function homeJourneys(browser, origin, products) {
       touchPoints: [],
     });
   }
-  await page.clock.install();
+  async function checkHero(headline, label) {
+    await hero.getByRole("heading", { name: headline, level: 1 }).waitFor();
+    assert.match(await hero.locator("img").getAttribute("src"), /hero-img\.jpeg/);
+    assert.equal(await hero.locator("button").count(), 0);
+    assert.equal(await hero.locator("a").count(), 1);
+    assert.equal(
+      await hero.getByRole("link", { name: label }).getAttribute("href"),
+      "/collections",
+    );
+  }
   await page.goto(origin);
   await page.locator("#new button[aria-label=Next]").waitFor();
-  await page.clock.fastForward(7500);
-  assert.equal(await hero.locator("a").getAttribute("href"), "/collections");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await hero.getByLabel("Pause slides").waitFor();
-  await page.clock.fastForward(7500);
-  await hero.locator('a[href="/collections?sort=new"]').waitFor();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await hero.getByLabel("Previous", { exact: true }).click();
+  await checkHero("Your skincare, made simple.", "Shop skincare");
   for (const [section, filter] of [
     ["new", "sort=new"],
     ["picks", "featured=true"],
@@ -514,16 +516,8 @@ async function homeJourneys(browser, origin, products) {
       1,
     );
   }
-  assert(await hero.getByLabel("Pause slides").isHidden());
-  await hero.getByLabel("Next", { exact: true }).click();
-  assert.equal(
-    await hero.locator("a").getAttribute("href"),
-    "/collections?sort=new",
-  );
-  await page.keyboard.press("ArrowLeft");
-  await swipe(hero);
-  await hero.locator('a[href="/collections?sort=new"]').click();
-  await page.waitForURL("**/collections?sort=new");
+  await hero.getByRole("link").click();
+  await page.waitForURL("**/collections");
   await page.goto(origin);
   const next = page.locator("#new button[aria-label=Next]");
   const prev = page.locator("#new button[aria-label=Previous]");
@@ -582,8 +576,7 @@ async function homeJourneys(browser, origin, products) {
     .addCookies([{ name: "language", value: "ar", url: origin }]);
   await page.goto(origin);
   await page.locator("html[dir=rtl] #new button:disabled").first().waitFor();
-  await swipe(hero, true);
-  await hero.locator('a[href="/collections?sort=new"]').waitFor();
+  await checkHero("??????? ??????? ???? ????.", "?????? ????");
   assert.equal(await rail.evaluate((e) => e.scrollLeft), 0);
   await swipe(rail, true);
   await page.waitForFunction(

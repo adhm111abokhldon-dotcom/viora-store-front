@@ -31,7 +31,6 @@
 
 @theme inline {
   --color-wine: #111111;
-  --color-rosewash: #eeeeee;
   --color-sale: var(--sale);
   --color-sale-foreground: var(--sale-foreground);
   --color-success: var(--success);
@@ -40,7 +39,7 @@
   --shadow-lift: 0 8px 24px rgb(0 0 0 / 8%);
   --container-store: 94rem;
   --default-transition-duration: 180ms;
-  --text-campaign: clamp(1.55rem, 6vw, 3.5rem);
+  --text-campaign: clamp(2.125rem, 5.8vw, 4rem);
   --spacing-header: 5rem;
   --spacing-section: clamp(1.25rem, 2vw, 1.875rem);
 
@@ -208,9 +207,6 @@ header nav a:is(:hover, :focus-visible) {
 @media (hover: hover) and (pointer: fine) {
   .product-card:hover h3 {
     text-decoration-color: currentColor;
-  }
-  .product-card:not(:hover, :focus-within) .quick-view {
-    opacity: 0.65;
   }
   .gallery-zoom:hover .lucide-expand {
     background: var(--neutral-hover);

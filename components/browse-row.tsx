@@ -90,9 +90,8 @@ export function BrowseRow({
           {!(edges.start && edges.end) && (
             <div className="flex gap-1">
               <Button
-                variant="outline"
+                variant="utility"
                 size="icon"
-                className="rounded-full"
                 aria-label={t.previous}
                 disabled={edges.start}
                 onClick={() => move(-1)}
@@ -100,9 +99,8 @@ export function BrowseRow({
                 <ChevronLeft className="rtl:rotate-180" />
               </Button>
               <Button
-                variant="outline"
+                variant="utility"
                 size="icon"
-                className="rounded-full"
                 aria-label={t.next}
                 disabled={edges.end}
                 onClick={() => move(1)}
