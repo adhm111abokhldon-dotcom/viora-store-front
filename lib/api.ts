@@ -81,23 +81,47 @@ function parse(p: PublicProduct): Product {
     images: (p.images ?? []).filter((url) => url.startsWith("https://")),
   };
 }
+class TemporaryCatalogError extends Error {}
+
 async function request(lang: Lang, slug?: string) {
-  const res = await fetch(
+  const url =
     base +
-      "/products/storefront" +
-      (slug ? "/" + encodeURIComponent(slug) : "") +
-      "?lang=" +
-      lang,
-    { cache: "no-store", signal: AbortSignal.timeout(60000) },
-  );
-  if (slug && res.status === 404) return null;
-  if (!res.ok) throw Error("Catalog unavailable");
-  return res.json();
+    "/products/storefront" +
+    (slug ? "/" + encodeURIComponent(slug) : "") +
+    "?lang=" +
+    lang;
+  // Keep each server render short. The browser handles the cold-start wait.
+  const signal = AbortSignal.timeout(4000);
+  try {
+    const res = await fetch(url, { cache: "no-store", signal });
+    if (slug && res.status === 404) return null;
+    if (res.status === 408 || res.status === 429 || res.status >= 500)
+      throw new TemporaryCatalogError();
+    if (!res.ok) throw Error("Catalog unavailable");
+    return await res.json();
+  } catch (error) {
+    if (signal.aborted || error instanceof TypeError)
+      throw new TemporaryCatalogError();
+    throw error;
+  }
 }
-export const list = cache(async (lang: Lang): Promise<Product[]> =>
-  (await request(lang)).map(parse),
-);
+
+export const list = cache(async (lang: Lang) => {
+  try {
+    const items: Product[] = (await request(lang)).map(parse);
+    return { items, retryable: false };
+  } catch (error) {
+    return { items: null, retryable: error instanceof TemporaryCatalogError };
+  }
+});
 export const detail = cache(async (lang: Lang, slug: string) => {
-  const item = await request(lang, slug);
-  return item === null ? null : parse(item);
+  try {
+    const item = await request(lang, slug);
+    return { product: item === null ? null : parse(item), retryable: false };
+  } catch (error) {
+    return {
+      product: undefined,
+      retryable: error instanceof TemporaryCatalogError,
+    };
+  }
 });

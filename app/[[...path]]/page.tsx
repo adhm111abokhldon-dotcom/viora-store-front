@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Loading from "@/components/loading";
 import { requestLanguage } from "@/lib/language";
 import { notFound } from "next/navigation";
+import CatalogRetry from "@/components/catalog-retry";
 import { list, detail } from "@/lib/api";
 import { brandSlug } from "@/lib/catalog";
 import { copy, routes, Route } from "@/lib/copy";
@@ -19,12 +20,12 @@ async function info({ params }: Props) {
   )
     notFound();
   const lang = await requestLanguage();
-  const product =
+  const { product, retryable } =
     route === "products"
-      ? await detail(lang, slug).catch(() => undefined)
-      : undefined;
+      ? await detail(lang, slug)
+      : { product: undefined, retryable: false };
   if (product === null) notFound();
-  return { lang, route, slug, product } as const;
+  return { lang, route, slug, product, retryable };
 }
 export async function generateMetadata(props: Props) {
   const { lang, product, route, slug } = await info(props);
@@ -55,9 +56,7 @@ export default async function Page(props: Props) {
   const data = await info(props);
   if (data.slug && data.route === "collections") return renderStore(data);
   return (
-    <Suspense
-      fallback={<Loading route={data.route} />}
-    >
+    <Suspense fallback={<Loading route={data.route} />}>
       <Content data={data} />
     </Suspense>
   );
@@ -66,13 +65,17 @@ async function Content({ data }: { data: Awaited<ReturnType<typeof info>> }) {
   return renderStore(data);
 }
 async function renderStore(data: Awaited<ReturnType<typeof info>>) {
-  const items = await list(data.lang).catch(() => null);
+  const { lang, route, slug, product } = data;
+  const { items, retryable } =
+    route === "products" && !product
+      ? { items: null, retryable: data.retryable }
+      : await list(lang);
   if (
     items &&
-    data.route === "collections" &&
-    data.slug &&
+    route === "collections" &&
+    slug &&
     !items.some(
-      (p) => p.brand && brandSlug(p.brand) === encodeURIComponent(data.slug!),
+      (p) => p.brand && brandSlug(p.brand) === encodeURIComponent(slug),
     )
   )
     notFound();
@@ -82,12 +85,25 @@ async function renderStore(data: Awaited<ReturnType<typeof info>>) {
     instagram: process.env.VIORA_INSTAGRAM ?? "",
     facebook: process.env.VIORA_FACEBOOK ?? "",
   };
-  return (
+  const store = (
     <Store
-      key={data.route + data.slug}
-      {...data}
+      key={route + slug}
+      lang={lang}
+      route={route}
+      slug={slug}
+      product={product}
       initial={items}
       settings={settings}
     />
+  );
+  // Informational pages remain readable even when the catalog is down.
+  if (route === "about" || route === "contact" || route === "shipping")
+    return store;
+  return retryable ? (
+    <CatalogRetry key={route + slug} route={route}>
+      {store}
+    </CatalogRetry>
+  ) : (
+    store
   );
 }

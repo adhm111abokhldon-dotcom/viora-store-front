@@ -1,10 +1,11 @@
 "use client";
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useRef, useState, useEffect } from "react";
 import { merchandise } from "@/lib/merchandising";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { Product, Settings, cents } from "@/lib/catalog";
 import { Lang, copy } from "@/lib/copy";
+import { retryDelays } from "@/lib/retry";
 import { refreshCatalog } from "@/app/actions";
 type Line = { id: number; slug: string; qty: number; price: number };
 const key = "viora.cart.v1";
@@ -87,11 +88,39 @@ export function useShopState(
     (n, l) => n + (l.p?.isAvailable ? cents(l.p) * l.qty : 0),
     0,
   );
+  // Stop a delayed checkout if the user leaves or changes the cart.
+  const verification = useRef<AbortController | null>(null);
+  useEffect(() => () => verification.current?.abort(), [lines]);
+
   async function verify() {
+    const controller = new AbortController();
+    verification.current = controller;
+    const { signal } = controller;
     setBusy(true);
     warn("");
-    const fresh = await refreshCatalog().catch(() => null);
+    const refresh = () =>
+      refreshCatalog().catch(() => ({ items: null, retryable: true }));
+    let result = await refresh();
+    for (const delay of retryDelays) {
+      if (!result.retryable || signal.aborted) break;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, delay);
+        signal.addEventListener(
+          "abort",
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          { once: true },
+        );
+      });
+      if (signal.aborted) break;
+      result = await refresh();
+    }
+    const fresh = result.items;
+    verification.current = null;
     setBusy(false);
+    if (signal.aborted) return false;
     if (!fresh) {
       warn(t.error);
       return false;

@@ -443,8 +443,21 @@ try {
     );
     offline = true;
     await page.goto(origin + "/collections");
-    await page.getByText("تعذّر تحميل المنتجات.").waitFor();
-    offline = false;
+    await page.locator("[data-slot=skeleton]").first().waitFor();
+    if (width === 390) {
+      // Keep the API offline through the first retry.
+      await page.waitForResponse((res) => res.request().headers().rsc === "1");
+      assert(await page.locator("[data-slot=skeleton]").first().isVisible());
+      offline = false;
+    } else {
+      await page.getByText("تعذّر تحميل المنتجات.").waitFor({ timeout: 100000 });
+      offline = false;
+      await page.getByRole("alert").getByRole("button").click();
+    }
+    await page
+      .locator('main a[href^="/products/"]')
+      .first()
+      .waitFor({ timeout: 10000 });
     console.log("Passed", width);
     await page.close();
   }
