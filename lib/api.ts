@@ -1,5 +1,5 @@
 import "server-only";
-import { cache } from "react";
+
 import type { Lang } from "./copy";
 import { Product, cents, regularCents, discount, concerns } from "./catalog";
 const base =
@@ -81,47 +81,30 @@ function parse(p: PublicProduct): Product {
     images: (p.images ?? []).filter((url) => url.startsWith("https://")),
   };
 }
-class TemporaryCatalogError extends Error {}
 
-async function request(lang: Lang, slug?: string) {
+export class CatalogError extends Error {
+  constructor(readonly status: number) {
+    super("Catalog unavailable");
+  }
+}
+
+export async function catalog(lang: Lang, slug?: string) {
+  if (slug && (slug === "." || slug === ".." || /[\\/]/.test(slug)))
+    throw new CatalogError(404);
   const url =
     base +
     "/products/storefront" +
     (slug ? "/" + encodeURIComponent(slug) : "") +
     "?lang=" +
     lang;
-  // Keep each server render short. The browser handles the cold-start wait.
-  const signal = AbortSignal.timeout(4000);
-  try {
-    const res = await fetch(url, { cache: "no-store", signal });
-    if (slug && res.status === 404) return null;
-    if (res.status === 408 || res.status === 429 || res.status >= 500)
-      throw new TemporaryCatalogError();
-    if (!res.ok) throw Error("Catalog unavailable");
-    return await res.json();
-  } catch (error) {
-    if (signal.aborted || error instanceof TypeError)
-      throw new TemporaryCatalogError();
-    throw error;
-  }
+  const res = await fetch(url, {
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(135000),
+  });
+  if (!res.ok) throw new CatalogError(res.status);
+  const data = await res.json();
+  if (slug) return parse(data);
+  if (!Array.isArray(data)) throw new Error("Invalid catalog");
+  return data.map(parse);
 }
-
-export const list = cache(async (lang: Lang) => {
-  try {
-    const items: Product[] = (await request(lang)).map(parse);
-    return { items, retryable: false };
-  } catch (error) {
-    return { items: null, retryable: error instanceof TemporaryCatalogError };
-  }
-});
-export const detail = cache(async (lang: Lang, slug: string) => {
-  try {
-    const item = await request(lang, slug);
-    return { product: item === null ? null : parse(item), retryable: false };
-  } catch (error) {
-    return {
-      product: undefined,
-      retryable: error instanceof TemporaryCatalogError,
-    };
-  }
-});

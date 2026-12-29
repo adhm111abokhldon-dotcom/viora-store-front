@@ -11,7 +11,10 @@ import { Button } from "./ui/button";
 import { Detail } from "./product";
 import { Cart } from "./cart";
 import { Catalog } from "./catalog";
-import { Retry } from "./home";
+import { Retry } from "./retry";
+import { useQuery } from "@tanstack/react-query";
+import { detailQuery } from "@/lib/queries";
+import { DetailPlaceholder, GridPlaceholder } from "./loading";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -24,20 +27,37 @@ type Props = {
   route: Route;
   slug?: string;
   product?: Product;
-  initial: Product[] | null;
   settings: Settings;
   lang: Lang;
 };
 export default function Store({
   route,
   slug,
-  product,
-  initial,
+  product: preview,
   settings,
   lang,
 }: Props) {
-  const shop = useShopState(initial, settings, lang, route === "home");
-  const { items, t } = shop;
+  const shop = useShopState(settings, lang, route === "home");
+  const { items, t, catalog } = shop;
+  const isDetail = route === "products";
+  const listed = isDetail ? items?.find((p) => p.slug === slug) : undefined;
+  const detail = useQuery({
+    ...detailQuery(lang, isDetail ? slug! : ""),
+    initialData: preview,
+    enabled: isDetail && !listed,
+  });
+  const product =
+    listed && catalog.dataUpdatedAt >= detail.dataUpdatedAt
+      ? listed
+      : detail.data;
+  const seoTitle =
+    product?.seoTitle ||
+    product?.name ||
+    slug?.replaceAll("-", " ") + " | Viora";
+  const description =
+    product?.seoDescription ||
+    product?.shortDescription?.trim() ||
+    product?.description?.trim();
   const brand =
     slug && route === "collections"
       ? items?.find(
@@ -48,6 +68,19 @@ export default function Store({
   const info = route === "contact" || route === "about" || route === "shipping";
   return (
     <Shop.Provider value={shop}>
+      {isDetail && !preview && (
+        <>
+          <title>{detail.data === null ? t.notFound : seoTitle}</title>
+          {description && <meta name="description" content={description} />}
+          <meta property="og:title" content={seoTitle} />
+          {description && (
+            <meta property="og:description" content={description} />
+          )}
+          {product?.images[0] && (
+            <meta property="og:image" content={product.images[0]} />
+          )}
+        </>
+      )}
       <div
         className={
           product
@@ -95,7 +128,7 @@ export default function Store({
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-            {!product &&
+            {!isDetail &&
               (brand ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 bg-secondary px-6 py-4">
                   <h1 className="wrap-anywhere">
@@ -149,13 +182,15 @@ export default function Store({
                     ))}
                 </nav>
               </div>
-            ) : !items ? (
-              <Retry />
-            ) : route === "products" ? (
+            ) : isDetail ? (
               product ? (
                 <Detail p={product} />
+              ) : detail.data === null ? (
+                <h1>{t.notFound}</h1>
+              ) : detail.isError ? (
+                <Retry retry={() => detail.refetch()} />
               ) : (
-                <Retry />
+                <DetailPlaceholder />
               )
             ) : route === "checkout" || route === "cart" ? (
               <div
@@ -167,13 +202,23 @@ export default function Store({
               >
                 <Cart checkout={route === "checkout"} />
               </div>
+            ) : !items ? (
+              catalog.isError ? (
+                <Retry />
+              ) : (
+                <GridPlaceholder />
+              )
+            ) : slug && !brand ? (
+              <p>{t.notFound}</p>
             ) : (
               <Catalog brand={brand || undefined} />
             )}
           </main>
         )}
         <Footer />
-        {settings.phone && <WhatsAppHelp phone={settings.phone} label={t.ask} />}
+        {settings.phone && (
+          <WhatsAppHelp phone={settings.phone} label={t.ask} />
+        )}
       </div>
     </Shop.Provider>
   );

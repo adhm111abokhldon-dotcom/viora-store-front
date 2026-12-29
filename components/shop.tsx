@@ -5,8 +5,8 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 import { Product, Settings, cents } from "@/lib/catalog";
 import { Lang, copy } from "@/lib/copy";
-import { retryDelays } from "@/lib/retry";
-import { refreshCatalog } from "@/app/actions";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { listQuery, recovery, verifyPrices } from "@/lib/queries";
 type Line = { id: number; slug: string; qty: number; price: number };
 const key = "viora.cart.v1";
 function read(): Line[] {
@@ -26,15 +26,20 @@ function read(): Line[] {
     return [];
   }
 }
-export function useShopState(
-  initial: Product[] | null,
-  settings: Settings,
-  lang: Lang,
-  home = false,
-) {
+export function useShopState(settings: Settings, lang: Lang, home = false) {
   const t = copy[lang];
-  const [items, setItems] = useState(initial);
+  const client = useQueryClient();
+  const list = listQuery(lang);
+  const catalog = useQuery(list);
+  const items = catalog.data;
   const [lines, setLines] = useState<Line[]>([]);
+  const verification = useRef<AbortController | null>(null);
+  useEffect(() => () => verification.current?.abort(), [lines]);
+  const verificationQuery = useMutation({
+    ...recovery,
+    networkMode: "always",
+    mutationFn: (signal: AbortSignal) => verifyPrices(lang, signal),
+  });
   const [ready, setReady] = useState(false);
   const [drawer, open] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,7 +66,7 @@ export function useShopState(
     }
   }
   function add(p: Product, qty: number) {
-    if (!p.isAvailable || !items || !ready) return;
+    if (!p.isAvailable || !ready) return;
     const old = lines.find((l) => l.id === p.id);
     save(
       old
@@ -88,44 +93,26 @@ export function useShopState(
     (n, l) => n + (l.p?.isAvailable ? cents(l.p) * l.qty : 0),
     0,
   );
-  // Stop a delayed checkout if the user leaves or changes the cart.
-  const verification = useRef<AbortController | null>(null);
-  useEffect(() => () => verification.current?.abort(), [lines]);
-
   async function verify() {
     const controller = new AbortController();
     verification.current = controller;
-    const { signal } = controller;
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(150000),
+    ]);
     setBusy(true);
     warn("");
-    const refresh = () =>
-      refreshCatalog().catch(() => ({ items: null, retryable: true }));
-    let result = await refresh();
-    for (const delay of retryDelays) {
-      if (!result.retryable || signal.aborted) break;
-      await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, delay);
-        signal.addEventListener(
-          "abort",
-          () => {
-            clearTimeout(timer);
-            resolve();
-          },
-          { once: true },
-        );
-      });
-      if (signal.aborted) break;
-      result = await refresh();
-    }
-    const fresh = result.items;
+    const fresh = await verificationQuery.mutateAsync(signal).catch(() => null);
     verification.current = null;
     setBusy(false);
-    if (signal.aborted) return false;
-    if (!fresh) {
+    if (controller.signal.aborted) return false;
+    if (!fresh || signal.aborted) {
       warn(t.error);
       return false;
     }
-    setItems(fresh);
+    void client.cancelQueries({ queryKey: list.queryKey });
+    if (signal.aborted) return false;
+    client.setQueryData(list.queryKey, fresh);
     const stale = rows.some(({ id, p }) => {
       const q = fresh.find((x) => x.id === id);
       return (
@@ -148,6 +135,7 @@ export function useShopState(
   }
   const merch = useMemo(() => merchandise(items ?? []), [items]);
   return {
+    catalog,
     home,
     merch,
     items,

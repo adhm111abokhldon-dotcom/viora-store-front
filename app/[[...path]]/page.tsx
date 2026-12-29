@@ -1,11 +1,10 @@
-import { Suspense } from "react";
-import Loading from "@/components/loading";
+import { headers } from "next/headers";
+import { userAgent } from "next/server";
+import { catalog, CatalogError } from "@/lib/api";
+import { cache } from "react";
 import { requestLanguage } from "@/lib/language";
 import { notFound } from "next/navigation";
-import CatalogRetry from "@/components/catalog-retry";
-import { list, detail } from "@/lib/api";
-import { brandSlug } from "@/lib/catalog";
-import { copy, routes, Route } from "@/lib/copy";
+import { copy, routes, Route, Lang } from "@/lib/copy";
 import Store from "@/components/store";
 type Props = { params: Promise<{ path?: string[] }> };
 async function info({ params }: Props) {
@@ -20,16 +19,27 @@ async function info({ params }: Props) {
   )
     notFound();
   const lang = await requestLanguage();
-  const { product, retryable } =
-    route === "products"
-      ? await detail(lang, slug)
-      : { product: undefined, retryable: false };
-  if (product === null) notFound();
-  return { lang, route, slug, product, retryable };
+
+  return { lang, route, slug };
 }
+
+// Link previews and crawlers need the product in the initial HTML.
+// Browser navigation never waits for Render.
+const preview = cache(async (lang: Lang, slug: string) => {
+  if (!userAgent({ headers: new Headers(await headers()) }).isBot) return;
+  try {
+    const result = await catalog(lang, slug);
+    if (!Array.isArray(result)) return result;
+  } catch (error) {
+    if (error instanceof CatalogError && error.status === 404) notFound();
+  }
+});
 export async function generateMetadata(props: Props) {
-  const { lang, product, route, slug } = await info(props);
+  const { lang, route, slug } = await info(props);
   const t = copy[lang];
+  const product = route === "products" ? await preview(lang, slug) : undefined;
+  if (route === "products" && !product)
+    return { title: null, description: null };
   if (product) {
     const title = product.seoTitle || product.name;
     const description =
@@ -53,57 +63,22 @@ export async function generateMetadata(props: Props) {
   };
 }
 export default async function Page(props: Props) {
-  const data = await info(props);
-  if (data.slug && data.route === "collections") return renderStore(data);
-  return (
-    <Suspense fallback={<Loading route={data.route} />}>
-      <Content data={data} />
-    </Suspense>
-  );
-}
-async function Content({ data }: { data: Awaited<ReturnType<typeof info>> }) {
-  return renderStore(data);
-}
-async function renderStore(data: Awaited<ReturnType<typeof info>>) {
-  const { lang, route, slug, product } = data;
-  const { items, retryable } =
-    route === "products" && !product
-      ? { items: null, retryable: data.retryable }
-      : await list(lang);
-  if (
-    items &&
-    route === "collections" &&
-    slug &&
-    !items.some(
-      (p) => p.brand && brandSlug(p.brand) === encodeURIComponent(slug),
-    )
-  )
-    notFound();
+  const { lang, route, slug } = await info(props);
+  const product = route === "products" ? await preview(lang, slug) : undefined;
   const number = process.env.VIORA_WHATSAPP?.replace(/[+\s-]/g, "") ?? "";
   const settings = {
     phone: /^[1-9]\d{7,14}$/.test(number) ? number : "",
     instagram: process.env.VIORA_INSTAGRAM ?? "",
     facebook: process.env.VIORA_FACEBOOK ?? "",
   };
-  const store = (
+  return (
     <Store
       key={route + slug}
       lang={lang}
       route={route}
       slug={slug}
       product={product}
-      initial={items}
       settings={settings}
     />
-  );
-  // Informational pages remain readable even when the catalog is down.
-  if (route === "about" || route === "contact" || route === "shipping")
-    return store;
-  return retryable ? (
-    <CatalogRetry key={route + slug} route={route}>
-      {store}
-    </CatalogRetry>
-  ) : (
-    store
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, MessageCircle, RefreshCw } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import { BrowseRow } from "./browse-row";
 import { Campaigns } from "./campaigns";
 import { categoryLabel, brandSlug } from "@/lib/catalog";
@@ -9,18 +9,9 @@ import { useShop } from "./shop";
 import { Button } from "./ui/button";
 import { Photo, ProductShelf } from "./product";
 
-export function Retry() {
-  const { t } = useShop();
-  return (
-    <div role="alert" className="space-y-4 bg-muted p-8 text-center">
-      <p className="text-destructive">{t.error}</p>
-      <Button onClick={() => location.reload()}>
-        <RefreshCw />
-        {t.retry}
-      </Button>
-    </div>
-  );
-}
+import { Retry } from "./retry";
+import { RowPlaceholder, ShelfPlaceholder } from "./loading";
+import { Skeleton } from "./ui/skeleton";
 function Categories() {
   const { t, merch, items } = useShop();
   if (!merch.types.length) return null;
@@ -53,9 +44,11 @@ function Categories() {
 function Concerns() {
   const {
     t,
+    items,
+    catalog,
     merch: { active },
   } = useShop();
-  if (!active.length) return null;
+  if (!active.length && (items || catalog.isError)) return null;
   return (
     <section id="concerns" className="wrap py-4 lg:py-6">
       <div className="grid overflow-hidden rounded-lg bg-secondary md:grid-cols-[35%_1fr]">
@@ -74,6 +67,7 @@ function Concerns() {
             <h2 className="text-xl sm:text-2xl lg:text-3xl">{t.guide}</h2>
           </div>
           <div className="flex flex-wrap gap-2">
+            {!items && <Skeleton className="h-11 w-full rounded-full" />}
             {active.map((c) => (
               <Link
                 key={c}
@@ -130,7 +124,7 @@ function Brands() {
   );
 }
 export function Home() {
-  const { t, merch, items, settings } = useShop();
+  const { t, merch, items, settings, catalog } = useShop();
   const { picks, bundles, latest, shelves, best, more } = merch;
   const firstBrand = shelves[0];
   const pair =
@@ -172,7 +166,18 @@ export function Home() {
     <>
       <Campaigns />
       {!items ? (
-        <Retry />
+        catalog.isError ? (
+          <Retry />
+        ) : (
+          <>
+            <RowPlaceholder title={t.categories} />
+            <ShelfPlaceholder id="new" title={t.latest} />
+            <ShelfPlaceholder id="best" title={t.best} />
+            <Concerns />
+            <RowPlaceholder brands title={t.featuredBrands} />
+            <ShelfPlaceholder id="picks" title={t.featured} />
+          </>
+        )
       ) : !items.length ? (
         <div className="wrap space-y-4 py-10 text-center">
           <h2>{t.none}</h2>
@@ -181,47 +186,51 @@ export function Home() {
           </Button>
         </div>
       ) : null}
-      <Categories />
-      <ProductShelf
-        id="new"
-        title={t.latest}
-        products={latest}
-        href="/collections?sort=new"
-      />
-      <ProductShelf
-        id="best"
-        title={t.best}
-        products={best}
-        href="/collections?bestSeller=true"
-      />
-      <Concerns />
-      {!!bundles.length && (
-        <div className="bg-secondary">
+      {items && (
+        <>
+          <Categories />
           <ProductShelf
-            id="bundles"
-            title={t.offers}
-            products={bundles.slice(0, 8)}
-            href="/collections?category=bundle"
+            id="new"
+            title={t.latest}
+            products={latest}
+            href="/collections?sort=new"
           />
-        </div>
+          <ProductShelf
+            id="best"
+            title={t.best}
+            products={best}
+            href="/collections?bestSeller=true"
+          />
+          <Concerns />
+          {!!bundles.length && (
+            <div className="bg-secondary">
+              <ProductShelf
+                id="bundles"
+                title={t.offers}
+                products={bundles.slice(0, 8)}
+                href="/collections?category=bundle"
+              />
+            </div>
+          )}
+          <Brands />
+          {pair ? (
+            <div
+              style={{
+                gridTemplateColumns:
+                  picks.length + "fr " + firstBrand.products.length + "fr",
+              }}
+              className="lg:wrap lg:grid lg:gap-10 lg:[&>section]:min-w-0 lg:[&>section]:px-0 lg:[&_[data-slot=card]]:flex-1"
+            >
+              {featured}
+              {spotlights[0]}
+            </div>
+          ) : (
+            featured
+          )}
+          {spotlights.slice(pair ? 1 : 0)}
+          <ProductShelf title={t.more} products={more} href="/collections" />
+        </>
       )}
-      <Brands />
-      {pair ? (
-        <div
-          style={{
-            gridTemplateColumns:
-              picks.length + "fr " + firstBrand.products.length + "fr",
-          }}
-          className="lg:wrap lg:grid lg:gap-10 lg:[&>section]:min-w-0 lg:[&>section]:px-0 lg:[&_[data-slot=card]]:flex-1"
-        >
-          {featured}
-          {spotlights[0]}
-        </div>
-      ) : (
-        featured
-      )}
-      {spotlights.slice(pair ? 1 : 0)}
-      <ProductShelf title={t.more} products={more} href="/collections" />
       {settings.phone && (
         <aside className="wrap py-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">

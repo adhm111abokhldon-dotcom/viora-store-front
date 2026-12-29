@@ -1,4 +1,5 @@
 "use client";
+import { CatalogPending } from "./retry";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useRef, useEffect } from "react";
@@ -128,12 +129,7 @@ function Discovery({ close }: { close: () => void }) {
           </Button>
         </>
       ) : (
-        <>
-          <p role="alert" className="text-destructive">
-            {t.error}
-          </p>
-          <Button onClick={() => location.reload()}>{t.retry}</Button>
-        </>
+        <CatalogPending />
       )}
     </div>
   );

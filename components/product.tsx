@@ -1,4 +1,6 @@
 "use client";
+import { Retry } from "./retry";
+import { ShelfPlaceholder } from "./loading";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState, useRef, type Ref } from "react";
@@ -201,14 +203,14 @@ function Buy({
   n?: number;
   done?: () => void;
 }) {
-  const { add, t, ready, items } = useShop();
+  const { add, t, ready } = useShop();
   const inCart = useInCart(p) && p.isAvailable;
   return (
     <Button
       className="min-h-12 min-w-0 grow gap-1 whitespace-normal px-2! md:gap-2"
       aria-busy={!ready}
       variant={inCart ? "secondary" : "default"}
-      disabled={inCart || !p.isAvailable || !ready || !items}
+      disabled={inCart || !p.isAvailable || !ready}
       onClick={() => {
         done?.();
         add(p, n);
@@ -672,7 +674,7 @@ function Purchase({ p }: { p: Product }) {
   );
 }
 export function Detail({ p }: { p: Product }) {
-  const { t, items, settings } = useShop();
+  const { t, items, settings, catalog } = useShop();
   const related = relatedProducts(items ?? [], p);
   return (
     <>
@@ -743,7 +745,17 @@ export function Detail({ p }: { p: Product }) {
         </div>
       </div>
       <ProductContent p={p} />
-      <ProductShelf title={t.related} href="/collections" products={related} />
+      {items ? (
+        <ProductShelf
+          title={t.related}
+          href="/collections"
+          products={related}
+        />
+      ) : catalog.isError ? (
+        <Retry />
+      ) : (
+        <ShelfPlaceholder title={t.related} />
+      )}
     </>
   );
 }

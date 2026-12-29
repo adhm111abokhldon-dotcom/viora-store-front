@@ -36,6 +36,15 @@ const products = Array.from({ length: 26 }, (_, id) => ({
 }));
 let catalogGate;
 let offline = false;
+let cold = false;
+let failures = [];
+const delays = new Map([
+  ["item-5", 30],
+  ["item-6", 60],
+  ["item-7", 90],
+  ["item-8", 120],
+]);
+
 const api = createServer(async (req, res) => {
   await catalogGate;
   const url = new URL(req.url, "http://localhost");
@@ -46,6 +55,22 @@ const api = createServer(async (req, res) => {
     return;
   }
   const slug = url.pathname.split("/")[4];
+  if (cold) {
+    const seconds = delays.get(slug);
+    if (seconds)
+      await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    if (!slug) {
+      res.writeHead(503);
+      res.end();
+      return;
+    }
+  }
+  if (failures.length) {
+    const status = failures.shift();
+    res.writeHead(status);
+    res.end("<html>Waking up</html>");
+    return;
+  }
   const localized = products.map((p) =>
     lang === "ar"
       ? {
@@ -58,7 +83,7 @@ const api = createServer(async (req, res) => {
       : p,
   );
   const found = slug ? localized.find((p) => p.slug === slug) : localized;
-  res.writeHead(offline ? 503 : found ? 200 : 404, {
+  res.writeHead(offline || (found ? 200 : 404), {
     "Content-Type": "application/json",
   });
   res.end(JSON.stringify(found));
@@ -118,12 +143,24 @@ try {
         .locator("[data-slot=skeleton]")
         .first()
         .waitFor({ timeout: 5000 });
-      assert.equal((await page.locator("main").innerText()).trim(), "");
+      await page.locator("header").waitFor();
+      await page.locator("footer").waitFor();
+      assert.equal(
+        await page.locator("main [role=alert],main [role=status]").count(),
+        0,
+      );
     } finally {
       resume();
       await page.close();
     }
   }
+  const bot = await fetch(origin + "/products/item-1", {
+    headers: { "user-agent": "facebookexternalhit/1.1" },
+  });
+  const markup = await bot.text();
+  assert(markup.includes("<title>English title</title>"));
+  assert(markup.includes('property="og:image"'));
+  await coldJourneys();
   for (const width of [390, 1366]) {
     products[1].defaultSalePrice = "25.50";
     products[1].discountPercentage = 50;
@@ -277,7 +314,10 @@ try {
         .first()
         .waitFor();
       await page.goto(origin + "/products/item-1");
-      assert.equal(await page.title(), title);
+      await page.waitForFunction(
+        (expected) => document.title === expected,
+        title,
+      );
       await page
         .locator("main del")
         .getByText("$25.50", { exact: true })
@@ -312,8 +352,8 @@ try {
     const gate = new Promise((resolve) => {
       release = resolve;
     });
-    await page.route("**/checkout", async (route) => {
-      if (route.request().method() === "POST") await gate;
+    await page.route("**/api/catalog?*", async (route) => {
+      await gate;
       await route.continue();
     });
     products[1].discountPercentage = 25;
@@ -391,6 +431,7 @@ try {
     await page.waitForURL("**/*q=Cleanser+15*");
     assert(!new URL(page.url()).searchParams.has("page"));
     await page.reload();
+    await page.locator("[data-slot=card]").first().waitFor();
     assert.equal(await page.locator("[data-slot=card]").count(), 1);
     await page.getByRole("button", { name: /Quick view/ }).click();
     await page
@@ -438,19 +479,25 @@ try {
     await page.getByRole("dialog").getByText(/غسول/).first().waitFor();
     await fits();
     assert.equal(
-      (await page.goto(origin + "/products/not-found")).status(),
+      (
+        await fetch(origin + "/products/not-found", {
+          headers: { "user-agent": "Googlebot" },
+        })
+      ).status,
       404,
     );
-    offline = true;
+    offline = width === 390 ? 503 : 403;
     await page.goto(origin + "/collections");
-    await page.locator("[data-slot=skeleton]").first().waitFor();
     if (width === 390) {
+      await page.locator("[data-slot=skeleton]").first().waitFor();
       // Keep the API offline through the first retry.
-      await page.waitForResponse((res) => res.request().headers().rsc === "1");
+      await page.waitForResponse(
+        (res) => res.url().includes("/api/catalog") && res.status() === 503,
+      );
       assert(await page.locator("[data-slot=skeleton]").first().isVisible());
       offline = false;
     } else {
-      await page.getByText("تعذّر تحميل المنتجات.").waitFor({ timeout: 100000 });
+      await page.getByText("تعذّر تحميل المنتجات.").waitFor({ timeout: 5000 });
       offline = false;
       await page.getByRole("alert").getByRole("button").click();
     }
@@ -503,7 +550,10 @@ async function homeJourneys(browser, origin, products) {
   }
   async function checkHero(headline, label) {
     await hero.getByRole("heading", { name: headline, level: 1 }).waitFor();
-    assert.match(await hero.locator("img").getAttribute("src"), /hero-img\.jpeg/);
+    assert.match(
+      await hero.locator("img").getAttribute("src"),
+      /hero-img\.jpeg/,
+    );
     assert.equal(await hero.locator("button").count(), 0);
     assert.equal(await hero.locator("a").count(), 1);
     assert.equal(
@@ -655,4 +705,118 @@ async function homeJourneys(browser, origin, products) {
   assert.equal(await page.locator("#best,#picks,#bundles").count(), 0);
   await page.close();
   console.log("Passed homepage journeys");
+}
+
+async function coldJourneys() {
+  const page = await browser.newPage({ locale: "en" });
+  let count = 0;
+  page.on("request", (req) => {
+    if (req.url().includes("/api/catalog")) count++;
+  });
+  let resume;
+  catalogGate = new Promise((resolve) => {
+    resume = resolve;
+  });
+  try {
+    await page.goto(origin);
+    await page.locator("#campaigns h1").waitFor();
+    for (const selector of [
+      "header",
+      "footer",
+      ".whatsapp-help",
+      "#categories",
+      "#new",
+      "#best",
+      "#brands",
+      "#picks",
+    ])
+      await page.locator(selector).first().waitFor();
+    await page.locator("#campaigns a").click();
+    await page.waitForURL("**/collections");
+    await page.locator("main [data-slot=skeleton]").first().waitFor();
+    assert.equal(count, 1);
+    await page.getByRole("button", { name: "Switch to Arabic" }).click();
+    await page.locator("html[dir=rtl]").waitFor();
+  } finally {
+    resume();
+    catalogGate = undefined;
+  }
+  await page.locator("main [data-slot=card]").first().waitFor();
+  assert((await page.locator("main").innerText()).includes("غسول"));
+  await page.close();
+  const retry = await browser.newPage({ locale: "en" });
+  failures = [503, 200, 408, 429, 500, 502, 504];
+  await retry.route("**/api/catalog?*", (route) => route.abort("timedout"), {
+    times: 1,
+  });
+  // Speed up only retry timers. The delayed response tests below use real time.
+  await retry.addInitScript(() => {
+    const timer = window.setTimeout;
+    window.setTimeout = (fn, ms, ...args) =>
+      timer(
+        fn,
+        [1000, 2000, 4000, 8000, 12000, 15000].includes(ms) ? 100 : ms,
+        ...args,
+      );
+  });
+  await retry.goto(origin + "/collections");
+  const card = retry.locator("main [data-slot=card]").first();
+  await card.waitFor();
+  assert.equal(failures.length, 0);
+  offline = 503;
+  await retry.goto(origin + "/collections");
+  await retry.getByRole("alert").getByRole("button").waitFor({ timeout: 6000 });
+  offline = false;
+  await retry.getByRole("alert").getByRole("button").click();
+  await card.waitFor();
+  await retry.clock.setFixedTime(new Date(Date.now() + 70000));
+  offline = 503;
+  const refetch = retry.waitForResponse(
+    (r) => r.status() === 503 && r.url().includes("/api/catalog"),
+  );
+  await retry.context().setOffline(true);
+  await retry.context().setOffline(false);
+  await refetch;
+  assert(await card.isVisible());
+  assert.equal(await retry.locator("main [data-slot=skeleton]").count(), 0);
+  offline = false;
+  await retry.close();
+  console.log("Passed navigation, language, temporary errors and stale cache");
+  if (process.env.SKIP_LONG_DELAYS) return;
+  cold = true;
+  try {
+    await Promise.all(
+      [...delays].map(async ([slug, seconds]) => {
+        const page = await browser.newPage({
+          locale: "en",
+          userAgent:
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile Instagram 350.0",
+          viewport: { width: 390, height: 844 },
+        });
+        const url =
+          origin + "/products/" + slug + "?utm_source=instagram&fbclid=ad";
+        let attempts = 0;
+        page.on("request", (r) => {
+          if (r.url().includes("slug=" + slug)) attempts++;
+        });
+        await page.goto(url, { timeout: 10000 });
+        await page.locator("header").waitFor();
+        await page.locator("main [data-slot=skeleton]").first().waitFor();
+        await page.locator("main h1").waitFor({ timeout: 135000 });
+        assert.equal(
+          await page.locator("main h1").innerText(),
+          "Cleanser " + slug.slice(5),
+        );
+        assert.equal(attempts, 1);
+        assert.equal(page.url(), url);
+        assert(
+          await page.locator("main [data-slot=skeleton]").first().isVisible(),
+        );
+        await page.close();
+        console.log("Passed delayed detail", seconds);
+      }),
+    );
+  } finally {
+    cold = false;
+  }
 }

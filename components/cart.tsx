@@ -1,4 +1,5 @@
 "use client";
+import { CatalogPending } from "./retry";
 import Link from "next/link";
 import {
   MessageCircle,
@@ -52,15 +53,7 @@ export function Cart({
     }
   }, [checkout, warning]);
   if (!ready) return <Skeleton className="h-52" />;
-  if (!items)
-    return (
-      <>
-        <p role="alert" className="text-destructive">
-          {t.error}
-        </p>
-        <Button onClick={() => location.reload()}>{t.retry}</Button>
-      </>
-    );
+  if (!items) return <CatalogPending />;
   if (!rows.length)
     return (
       <div className="space-y-6 py-12 text-center">
