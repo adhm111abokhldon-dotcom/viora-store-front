@@ -5,8 +5,8 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 import { Product, Settings, cents } from "@/lib/catalog";
 import { Lang, copy } from "@/lib/copy";
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { listQuery, recovery, verifyPrices } from "@/lib/queries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { catalog as fetchCatalog } from "@/lib/api";
 type Line = { id: number; slug: string; qty: number; price: number };
 const key = "viora.cart.v1";
 function read(): Line[] {
@@ -29,17 +29,12 @@ function read(): Line[] {
 export function useShopState(settings: Settings, lang: Lang, home = false) {
   const t = copy[lang];
   const client = useQueryClient();
-  const list = listQuery(lang);
-  const catalog = useQuery(list);
+  const queryKey = ["catalog", lang];
+  const catalog = useQuery({ queryKey, queryFn: () => fetchCatalog(lang) });
   const items = catalog.data;
   const [lines, setLines] = useState<Line[]>([]);
   const verification = useRef<AbortController | null>(null);
   useEffect(() => () => verification.current?.abort(), [lines]);
-  const verificationQuery = useMutation({
-    ...recovery,
-    networkMode: "always",
-    mutationFn: (signal: AbortSignal) => verifyPrices(lang, signal),
-  });
   const [ready, setReady] = useState(false);
   const [drawer, open] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -96,23 +91,20 @@ export function useShopState(settings: Settings, lang: Lang, home = false) {
   async function verify() {
     const controller = new AbortController();
     verification.current = controller;
-    const signal = AbortSignal.any([
-      controller.signal,
-      AbortSignal.timeout(150000),
-    ]);
     setBusy(true);
     warn("");
-    const fresh = await verificationQuery.mutateAsync(signal).catch(() => null);
+    const fresh = await fetchCatalog(lang, undefined, controller.signal).catch(
+      () => null,
+    );
     verification.current = null;
     setBusy(false);
     if (controller.signal.aborted) return false;
-    if (!fresh || signal.aborted) {
+    if (!fresh) {
       warn(t.error);
       return false;
     }
-    void client.cancelQueries({ queryKey: list.queryKey });
-    if (signal.aborted) return false;
-    client.setQueryData(list.queryKey, fresh);
+    void client.cancelQueries({ queryKey });
+    client.setQueryData(queryKey, fresh);
     const stale = rows.some(({ id, p }) => {
       const q = fresh.find((x) => x.id === id);
       return (

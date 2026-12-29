@@ -28,8 +28,12 @@ async function info({ params }: Props) {
 const preview = cache(async (lang: Lang, slug: string) => {
   if (!userAgent({ headers: new Headers(await headers()) }).isBot) return;
   try {
-    const result = await catalog(lang, slug);
-    if (!Array.isArray(result)) return result;
+    return await catalog(
+      lang,
+      slug,
+      undefined,
+      process.env.VIORA_API_URL?.replace(/\/+$/, ""),
+    );
   } catch (error) {
     if (error instanceof CatalogError && error.status === 404) notFound();
   }

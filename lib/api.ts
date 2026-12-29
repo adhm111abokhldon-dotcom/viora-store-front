@@ -1,10 +1,9 @@
-import "server-only";
-
 import type { Lang } from "./copy";
 import { Product, cents, regularCents, discount, concerns } from "./catalog";
-const base =
-  process.env.VIORA_API_URL?.replace(/\/$/, "") ??
-  "https://viora-store-backend.onrender.com/api";
+const base = (
+  process.env.NEXT_PUBLIC_API_URL ??
+  "https://viora-store-backend.onrender.com/api"
+).replace(/\/+$/, "");
 type PublicProduct = Pick<
   Product,
   | "id"
@@ -88,11 +87,27 @@ export class CatalogError extends Error {
   }
 }
 
-export async function catalog(lang: Lang, slug?: string) {
+export function catalog(
+  lang: Lang,
+  slug?: undefined,
+  signal?: AbortSignal,
+): Promise<Product[]>;
+export function catalog(
+  lang: Lang,
+  slug: string,
+  signal?: AbortSignal,
+  origin?: string,
+): Promise<Product>;
+export async function catalog(
+  lang: Lang,
+  slug?: string,
+  signal?: AbortSignal,
+  origin = base,
+) {
   if (slug && (slug === "." || slug === ".." || /[\\/]/.test(slug)))
     throw new CatalogError(404);
   const url =
-    base +
+    origin +
     "/products/storefront" +
     (slug ? "/" + encodeURIComponent(slug) : "") +
     "?lang=" +
@@ -100,7 +115,7 @@ export async function catalog(lang: Lang, slug?: string) {
   const res = await fetch(url, {
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(135000),
+    signal,
   });
   if (!res.ok) throw new CatalogError(res.status);
   const data = await res.json();

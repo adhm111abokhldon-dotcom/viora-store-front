@@ -1,10 +1,11 @@
 # Viora guest storefront
 
-Use Node 24 and npm ci. Copy .env.example to .env.local and run npm run dev. The default environment uses VIORA_API_URL=https://viora-store-backend.onrender.com/api. The browser uses TanStack Query through the same-origin /api/catalog route. Keep VIORA_API_URL server-only. The route allows 135 seconds for Render to wake up. Retries share a 150-second budget with up to 12 retries. Recognized crawlers receive server-rendered product metadata.
+Use Node 24 and npm ci. Copy .env.example to .env.local and run npm run dev. The browser fetches public products directly from Render. Add each storefront origin to the backend CORS_ORIGINS before deploying. TanStack Query uses its default retries and a 60-second stale time. Recognized crawlers receive server-rendered product metadata.
 
 | Variable | Purpose |
 | --- | --- |
-| VIORA_API_URL | Nest origin with /api suffix. Defaults to https://viora-store-backend.onrender.com/api. |
+| VIORA_API_URL | Optional server-only override for crawler requests. |
+| NEXT_PUBLIC_API_URL | Public Nest origin with /api suffix. Defaults to https://viora-store-backend.onrender.com/api. |
 | VIORA_WHATSAPP | International number with country code. A blank or malformed value disables ordering. Verify ownership before launch. |
 | VIORA_INSTAGRAM | Optional official profile URL |
 | VIORA_FACEBOOK | Optional official profile URL |

@@ -13,7 +13,7 @@ import { Cart } from "./cart";
 import { Catalog } from "./catalog";
 import { Retry } from "./retry";
 import { useQuery } from "@tanstack/react-query";
-import { detailQuery } from "@/lib/queries";
+import { catalog as fetchCatalog, CatalogError } from "@/lib/api";
 import { DetailPlaceholder, GridPlaceholder } from "./loading";
 import {
   Breadcrumb,
@@ -42,7 +42,15 @@ export default function Store({
   const isDetail = route === "products";
   const listed = isDetail ? items?.find((p) => p.slug === slug) : undefined;
   const detail = useQuery({
-    ...detailQuery(lang, isDetail ? slug! : ""),
+    queryKey: ["product", lang, isDetail ? slug : null],
+    queryFn: async () => {
+      try {
+        return await fetchCatalog(lang, slug!);
+      } catch (error) {
+        if (error instanceof CatalogError && error.status === 404) return null;
+        throw error;
+      }
+    },
     initialData: preview,
     enabled: isDetail && !listed,
   });

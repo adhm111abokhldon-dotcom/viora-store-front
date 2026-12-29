@@ -1,7 +1,6 @@
 "use client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { recovery } from "@/lib/queries";
 
 export default function QueryProvider({ children }: { children: ReactNode }) {
   const [client] = useState(
@@ -12,7 +11,6 @@ export default function QueryProvider({ children }: { children: ReactNode }) {
             staleTime: 60000,
             refetchOnWindowFocus: true,
             refetchOnReconnect: true,
-            ...recovery,
           },
         },
       }),
